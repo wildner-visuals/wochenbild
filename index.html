@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Wochenbild</title>
+  <meta name="description" content="Jede Woche eine neue Foto-Challenge.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#14161c">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Wochenbild">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'self'">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="app"><p class="loading">Wochenbild wird geladen …</p></main>
+  <nav id="nav" hidden></nav>
+  <div id="toast" role="status" aria-live="polite" hidden></div>
+  <script src="config.js"></script>
+  <script src="challenges.js"></script>
+  <script src="logic.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

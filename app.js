@@ -1,0 +1,394 @@
+/* Wochenbild – Oberfläche. Nutzertexte werden nie als HTML eingesetzt. */
+(function () {
+  const cfg = window.WB_CONFIG || {};
+  const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
+  const API = cfg.url || (LOCAL ? location.origin : '');
+  const $app = document.getElementById('app');
+  const $nav = document.getElementById('nav');
+  const thumbs = new Map();
+  let token = read('wb_token');
+  let state = null;
+  let tab = 'woche';
+  let draft = null;      // ausgewähltes, noch nicht gesendetes Foto
+  let clockOffset = 0;   // Serverzeit minus Gerätezeit
+  let rendered = '';
+
+  const ERRORS = {
+    code: 'Der Gruppencode stimmt nicht.',
+    locked: 'Zu viele Fehlversuche. Bitte in 15 Minuten noch einmal probieren.',
+    name: 'Der Name braucht 2 bis 20 Zeichen.',
+    pin_format: 'Die PIN besteht aus genau 4 Ziffern.',
+    name_taken: 'Diesen Namen gibt es schon. Wenn du das bist, wähle „Schon dabei“.',
+    login: 'Name oder PIN stimmt nicht.',
+    full: 'Die Gruppe ist voll.',
+    week_over: 'Die Woche ist gerade zu Ende gegangen. Schau dir die neue Aufgabe an.',
+    image: 'Dieses Bild konnte nicht gespeichert werden.',
+    not_yours: 'Du kannst nur deine eigenen Fotos löschen.',
+    network: 'Keine Verbindung. Prüf dein Internet und versuch es noch einmal.'
+  };
+
+  function read(k) { try { return localStorage.getItem(k) || ''; } catch { return ''; } }
+  function write(k, v) { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch { /* privat */ } }
+
+  async function rpc(name, args) {
+    let res, data;
+    try {
+      const headers = { 'Content-Type': 'application/json' };
+      if (cfg.key) headers.apikey = cfg.key;
+      res = await fetch(`${API}/rest/v1/rpc/${name}`, { method: 'POST', headers, body: JSON.stringify(args) });
+      data = await res.json();
+    } catch { throw new Error('network'); }
+    if (!res.ok) throw new Error('network');
+    if (data && data.error) {
+      if (data.error === 'session') { signOut(); }
+      throw new Error(data.error);
+    }
+    return data;
+  }
+
+  // Kleiner DOM-Helfer
+  function h(tag, props, ...kids) {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(props || {})) {
+      if (v === null || v === undefined || v === false) continue;
+      if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+      else if (k === 'class') el.className = v;
+      else el.setAttribute(k, v === true ? '' : v);
+    }
+    el.append(...kids.flat(Infinity).filter(c => c !== null && c !== undefined && c !== false));
+    return el;
+  }
+
+  let toastTimer;
+  function toast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { t.hidden = true; }, 3500);
+  }
+  const fail = e => toast(ERRORS[e.message] || 'Das hat nicht geklappt. Bitte noch einmal versuchen.');
+
+  const challenge = week => window.CHALLENGES[week % window.CHALLENGES.length];
+  const memberName = id => (state.members.find(m => m.id === id) || {}).name || '?';
+  const weeksOf = id => state.photos.filter(p => p.member === id).map(p => p.week);
+  const serverNow = () => Date.now() + clockOffset;
+
+  // ---------- Anmeldung ----------
+  function renderGate(mode = 'join') {
+    $nav.hidden = true;
+    const hashCode = new URLSearchParams(location.hash.slice(1)).get('code') || '';
+    const code = h('input', { id: 'code', autocomplete: 'off', autocapitalize: 'none', required: true, value: read('wb_code') || hashCode });
+    const name = h('input', { id: 'name', autocomplete: 'username', maxlength: 20, required: true });
+    const pin = h('input', { id: 'pin', type: 'password', inputmode: 'numeric', pattern: '[0-9]{4}', maxlength: 4,
+      autocomplete: mode === 'join' ? 'new-password' : 'current-password', required: true });
+    const msg = h('p', { class: 'form-error', role: 'alert' });
+    const button = h('button', { class: 'primary', type: 'submit' }, mode === 'join' ? 'Mitmachen' : 'Anmelden');
+
+    const form = h('form', { class: 'gate-form', onsubmit: async ev => {
+      ev.preventDefault();
+      button.disabled = true;
+      msg.textContent = '';
+      try {
+        const r = await rpc(mode === 'join' ? 'wb_join' : 'wb_login',
+          { p_code: code.value, p_name: name.value, p_pin: pin.value });
+        token = r.token;
+        write('wb_token', token);
+        write('wb_code', code.value.trim());
+        history.replaceState(null, '', location.pathname);
+        tab = 'woche';
+        await load(true);
+      } catch (e) {
+        msg.textContent = ERRORS[e.message] || 'Das hat nicht geklappt.';
+        button.disabled = false;
+      }
+    } },
+      h('label', { for: 'code' }, 'Gruppencode'), code,
+      h('label', { for: 'name' }, mode === 'join' ? 'Dein Wunschname' : 'Dein Name'), name,
+      h('label', { for: 'pin' }, mode === 'join' ? 'Denk dir eine 4-stellige PIN aus' : 'Deine PIN'), pin,
+      msg, button);
+
+    const switcher = (m, label) => h('button', { type: 'button', class: m === mode ? 'on' : '', 'aria-pressed': String(m === mode),
+      onclick: () => renderGate(m) }, label);
+
+    $app.replaceChildren(
+      h('section', { class: 'gate' },
+        h('header', { class: 'gate-hero viewfinder' },
+          h('h1', {}, 'Wochen', h('br'), 'bild'),
+          h('p', {}, 'Jede Woche eine Aufgabe. Ein bewusstes Foto. Bis Sonntag, 23:59 Uhr.')),
+        h('div', { class: 'switch' }, switcher('join', 'Neu dabei'), switcher('login', 'Schon dabei')),
+        form));
+  }
+
+  function signOut() {
+    token = '';
+    state = null;
+    draft = null;
+    rendered = '';
+    thumbs.clear();
+    write('wb_token', '');
+    closeViewer();
+    renderGate('login');
+  }
+
+  // ---------- Daten ----------
+  async function load(force) {
+    const next = await rpc('wb_state', { p_token: token });
+    clockOffset = Date.parse(next.now) - Date.now();
+    if (draft && state && next.week !== state.week) draft = null;
+    state = next;
+    const fingerprint = JSON.stringify([state.week, state.members, state.photos]);
+    if (force || fingerprint !== rendered) {
+      rendered = fingerprint;
+      render();
+    }
+  }
+
+  async function loadThumbs() {
+    const nodes = [...document.querySelectorAll('img[data-id]')];
+    const apply = () => nodes.forEach(img => {
+      const data = thumbs.get(img.dataset.id);
+      if (data) img.src = 'data:image/jpeg;base64,' + data;
+    });
+    apply();
+    const missing = [...new Set(nodes.map(n => n.dataset.id).filter(id => !thumbs.has(id)))];
+    for (let i = 0; i < missing.length; i += 40) {
+      const r = await rpc('wb_images', { p_token: token, p_ids: missing.slice(i, i + 40), p_full: false });
+      Object.entries(r.images).forEach(([id, d]) => thumbs.set(id, d));
+      apply();
+    }
+  }
+
+  // ---------- Fotos vorbereiten (verkleinern entfernt auch Standortdaten) ----------
+  function scaled(img, max, quality) {
+    const f = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(img.naturalWidth * f));
+    c.height = Math.max(1, Math.round(img.naturalHeight * f));
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', quality).split(',')[1];
+  }
+
+  async function prepare(file) {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      let size = 1600, q = 0.82, image = scaled(img, size, q);
+      while (image.length > 1200000) { size -= 200; q -= 0.05; image = scaled(img, size, q); }
+      return { image, thumb: scaled(img, 480, 0.72) };
+    } finally { URL.revokeObjectURL(url); }
+  }
+
+  async function pick(ev) {
+    const file = ev.target.files && ev.target.files[0];
+    ev.target.value = '';
+    if (!file) return;
+    try {
+      draft = { ...(await prepare(file)), week: state.week, caption: '' };
+      render();
+      document.querySelector('.draft').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } catch { toast('Diese Datei konnte nicht als Foto gelesen werden.'); }
+  }
+
+  async function submit(button) {
+    button.disabled = true;
+    button.textContent = 'Wird hochgeladen …';
+    try {
+      const r = await rpc('wb_upload', { p_token: token, p_week: draft.week, p_image: draft.image,
+        p_thumb: draft.thumb, p_caption: draft.caption });
+      thumbs.set(r.id, draft.thumb);
+      draft = null;
+      await load(true);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      toast('Aufgabe gecheckt!');
+    } catch (e) {
+      fail(e);
+      if (e.message === 'week_over') { draft = null; load(true).catch(fail); return; }
+      button.disabled = false;
+      button.textContent = 'Foto einreichen';
+    }
+  }
+
+  // ---------- Ansichten ----------
+  function card(p) {
+    const mine = p.member === state.me;
+    return h('figure', { class: 'print' },
+      h('button', { class: 'print-open', type: 'button', 'aria-label': `Foto von ${memberName(p.member)} groß ansehen`,
+        onclick: () => openViewer(p) },
+        h('img', { 'data-id': p.id, alt: p.caption || `Foto von ${memberName(p.member)}` })),
+      h('figcaption', {},
+        h('span', { class: 'who' }, memberName(p.member), mine ? h('small', {}, ' (du)') : null),
+        h('button', { class: 'heart' + (p.hearted ? ' on' : ''), type: 'button', 'aria-pressed': String(p.hearted),
+          'aria-label': 'Herz geben',
+          onclick: () => rpc('wb_heart', { p_token: token, p_id: p.id }).then(() => load()).catch(fail) },
+          (p.hearted ? '♥ ' : '♡ ') + p.hearts),
+        p.caption ? h('span', { class: 'note' }, p.caption) : null));
+  }
+
+  function fileButton(label, cls, capture) {
+    return h('label', { class: 'btn ' + cls }, label,
+      h('input', { type: 'file', accept: 'image/*', capture: capture ? 'environment' : null, class: 'file', onchange: pick }));
+  }
+
+  function viewWeek() {
+    const w = state.week, c = challenge(w);
+    const photos = state.photos.filter(p => p.week === w);
+    const mine = photos.find(p => p.member === state.me);
+    const done = new Set(photos.map(p => p.member));
+
+    let action;
+    if (draft) {
+      const caption = h('input', { id: 'caption', maxlength: 140, placeholder: 'Kurzer Satz dazu (freiwillig)',
+        'aria-label': 'Bildunterschrift', value: draft.caption, oninput: e => { draft.caption = e.target.value; } });
+      action = h('div', { class: 'draft' },
+        h('img', { src: 'data:image/jpeg;base64,' + draft.image, alt: 'Vorschau deines Fotos' }),
+        caption,
+        h('button', { class: 'primary', type: 'button', onclick: e => submit(e.target) }, 'Foto einreichen'),
+        h('button', { class: 'link', type: 'button', onclick: () => { draft = null; render(); } }, 'Verwerfen'));
+    } else if (mine) {
+      action = h('div', { class: 'checked' },
+        h('p', { class: 'stamp' }, '✓ Aufgabe gecheckt'),
+        h('p', {}, 'Lieber ein anderes Foto? Bis Sonntag kannst du es austauschen.'),
+        h('div', { class: 'row' }, fileButton('Neu aufnehmen', 'ghost', true), fileButton('Aus Galerie', 'ghost', false)));
+    } else {
+      action = h('div', { class: 'row' }, fileButton('Foto aufnehmen', 'primary', true), fileButton('Aus Galerie', 'ghost', false));
+    }
+
+    const s = WB.streaks(weeksOf(state.me), w);
+    return [
+      h('header', { class: `challenge viewfinder c${c.color}` },
+        h('p', { class: 'meta' }, h('span', {}, WB.weekRange(state.first_week, w)), h('span', {}, c.category)),
+        h('h1', {}, c.title),
+        h('p', { class: 'hint' }, c.hint),
+        h('p', { class: 'meta' },
+          h('span', { id: 'countdown' }, WB.remaining(Date.parse(state.deadline) - serverNow())),
+          h('span', {}, s.current ? `Serie: ${s.current} ${s.current === 1 ? 'Woche' : 'Wochen'}` : 'Starte deine Serie'))),
+      action,
+      h('ul', { class: 'crew', 'aria-label': 'Wer hat die Aufgabe gelöst' },
+        state.members.map(m => h('li', { class: done.has(m.id) ? 'done' : '' },
+          (done.has(m.id) ? '✓ ' : '○ ') + m.name))),
+      h('h2', {}, 'Abzüge dieser Woche'),
+      photos.length ? h('div', { class: 'grid' }, photos.map(card))
+        : h('p', { class: 'empty' }, 'Noch ist der Film leer. Mach den Anfang.')
+    ];
+  }
+
+  function viewAlbum() {
+    const weeks = [];
+    for (let w = state.week - 1; w >= 0; w--) weeks.push(w);
+    const withPhotos = weeks.filter(w => state.photos.some(p => p.week === w));
+    return [
+      h('h1', { class: 'page' }, 'Album'),
+      withPhotos.length ? withPhotos.map(w => h('section', { class: 'album-week' },
+        h('h2', {}, challenge(w).title, h('small', {}, WB.weekRange(state.first_week, w))),
+        h('div', { class: 'grid' }, state.photos.filter(p => p.week === w).map(card))))
+        : h('p', { class: 'empty' }, 'Hier landen die Fotos vergangener Wochen. Ab Montag ist die erste Seite gefüllt.')
+    ];
+  }
+
+  function viewRewards() {
+    const s = WB.streaks(weeksOf(state.me), state.week);
+    const ranking = state.members
+      .map(m => ({ m, s: WB.streaks(weeksOf(m.id), state.week) }))
+      .sort((a, b) => b.s.current - a.s.current || b.s.total - a.s.total);
+    const next = WB.BADGES.find(b => b.weeks > s.best);
+    return [
+      h('h1', { class: 'page' }, 'Erfolge'),
+      h('div', { class: 'stats' },
+        [[s.current, 'Wochen in Folge'], [s.best, 'beste Serie'], [s.total, 'Fotos gesamt']]
+          .map(([n, l]) => h('div', {}, h('b', {}, String(n)), h('span', {}, l)))),
+      next ? h('p', { class: 'next' }, `Nächstes Abzeichen: „${next.name}“ bei ${next.weeks} ${next.weeks === 1 ? 'Woche' : 'Wochen'} in Folge.`) : null,
+      h('ul', { class: 'badges' }, WB.BADGES.map(b => h('li', { class: s.best >= b.weeks ? 'got' : '' },
+        h('b', {}, String(b.weeks)), h('span', {}, b.name), h('small', {}, s.best >= b.weeks ? 'freigeschaltet' : 'gesperrt')))),
+      h('h2', {}, 'Die Runde'),
+      h('ol', { class: 'ranking' }, ranking.map(r => h('li', {},
+        h('span', {}, r.m.name),
+        h('span', {}, `Serie ${r.s.current} · ${r.s.total} ${r.s.total === 1 ? 'Foto' : 'Fotos'}`)))),
+      h('div', { class: 'account' },
+        h('p', {}, `Angemeldet als ${memberName(state.me)}`),
+        h('button', { class: 'btn ghost', type: 'button', onclick: shareLink }, 'Link zum Einladen kopieren'),
+        h('button', { class: 'link', type: 'button', onclick: async () => {
+          await rpc('wb_logout', { p_token: token }).catch(() => {});
+          signOut();
+        } }, 'Abmelden'))
+    ];
+  }
+
+  async function shareLink() {
+    const url = location.origin + location.pathname;
+    try { await navigator.clipboard.writeText(url); toast('Link kopiert. Den Gruppencode schickst du dazu.'); }
+    catch { toast(url); }
+  }
+
+  function render() {
+    if (!state) return;
+    const views = { woche: viewWeek, album: viewAlbum, erfolge: viewRewards };
+    $app.replaceChildren(h('div', { class: 'view' }, views[tab]()));
+    $nav.hidden = false;
+    $nav.replaceChildren(...[['woche', 'Diese Woche'], ['album', 'Album'], ['erfolge', 'Erfolge']].map(([id, label]) =>
+      h('button', { type: 'button', class: id === tab ? 'on' : '', 'aria-current': id === tab ? 'page' : null,
+        onclick: () => { tab = id; render(); window.scrollTo(0, 0); } }, label)));
+    loadThumbs().catch(fail);
+  }
+
+  // ---------- Großansicht ----------
+  function closeViewer() { document.querySelector('.viewer')?.remove(); }
+
+  async function openViewer(p) {
+    closeViewer();
+    const img = h('img', { alt: p.caption || 'Foto', src: thumbs.has(p.id) ? 'data:image/jpeg;base64,' + thumbs.get(p.id) : null });
+    let armed = false;
+    const del = p.member === state.me ? h('button', { class: 'btn danger', type: 'button', onclick: async e => {
+      if (!armed) { armed = true; e.target.textContent = 'Wirklich löschen?'; return; }
+      try {
+        await rpc('wb_delete', { p_token: token, p_id: p.id });
+        closeViewer();
+        await load(true);
+        toast('Foto gelöscht.');
+      } catch (err) { fail(err); }
+    } }, 'Foto löschen') : null;
+    const box = h('div', { class: 'viewer', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Foto' },
+      img,
+      h('p', {}, h('b', {}, memberName(p.member)), ' · ', challenge(p.week).title, p.caption ? ` · ${p.caption}` : ''),
+      h('div', { class: 'row' }, del, h('button', { class: 'btn light', type: 'button', onclick: closeViewer }, 'Schließen')));
+    document.body.append(box);
+    try {
+      const r = await rpc('wb_images', { p_token: token, p_ids: [p.id], p_full: true });
+      if (r.images[p.id]) img.src = 'data:image/jpeg;base64,' + r.images[p.id];
+    } catch (e) { fail(e); }
+  }
+
+  // ---------- Start ----------
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeViewer(); });
+
+  const typing = () => document.activeElement && document.activeElement.tagName === 'INPUT';
+  const refresh = () => { if (token && state && !document.hidden && !draft && !typing()) load().catch(() => {}); };
+  setInterval(refresh, 30000);
+  document.addEventListener('visibilitychange', refresh);
+  setInterval(() => {
+    const el = document.getElementById('countdown');
+    if (!el || !state) return;
+    const left = Date.parse(state.deadline) - serverNow();
+    el.textContent = WB.remaining(left);
+    if (left <= 0) load().catch(() => {});
+  }, 15000);
+
+  async function start() {
+    if (!API) {
+      $app.replaceChildren(h('p', { class: 'loading' }, 'Wochenbild ist noch nicht mit seinem Speicher verbunden. Bald geht es los.'));
+      return;
+    }
+    if (!token) return renderGate('join');
+    try { await load(true); }
+    catch (e) {
+      if (e.message === 'session') return;
+      $app.replaceChildren(h('div', { class: 'loading' }, h('p', {}, ERRORS.network),
+        h('button', { class: 'btn primary', type: 'button', onclick: start }, 'Noch einmal')));
+    }
+  }
+
+  if ('serviceWorker' in navigator && !LOCAL) navigator.serviceWorker.register('sw.js');
+  start();
+})();

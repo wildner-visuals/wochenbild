@@ -196,3 +196,21 @@ nav button.on { background: var(--raised); color: var(--fg); }
   * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
   .party { display: none; }
 }
+
+/* Polaroid: Foto im eigenen Format, weißer Rand, Klebestreifen, Handschrift */
+.grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 14px; padding-top: 8px; }
+.print { position: relative; padding: 9px 9px 8px; border-radius: 3px; background: linear-gradient(160deg, #fffefb, #eeebe3); }
+.print::before { content: ""; position: absolute; top: -9px; left: 50%; width: 62px; height: 19px; transform: translateX(-50%) rotate(-3deg);
+  background: rgb(236 222 170 / .72); box-shadow: 0 1px 3px rgb(0 0 0 / .18); z-index: 1; pointer-events: none; }
+.print:nth-child(even)::before { transform: translateX(-50%) rotate(4deg); }
+.print.wide, .print:only-child { grid-column: 1 / -1; }
+.print:only-child.tall { width: min(100%, 300px); }
+.print.loaded .print-open { aspect-ratio: auto; background: none; }
+.print.loaded img { height: auto; }
+.print figcaption { padding-top: 8px; }
+.who, .note { font-family: "Bradley Hand", "Noteworthy", "Segoe Print", "Comic Sans MS", cursive; }
+.who { font-size: 18px; }
+.note { font-size: 16px; line-height: 1.3; }
+.viewer img { background: #fffefb; padding: 10px 10px 34px; border-radius: 3px; rotate: -.6deg; }
+
+#app { overflow-x: clip; } /* gedrehte Abzüge und Stempel verbreitern die Seite nicht */

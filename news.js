@@ -1,11 +1,11 @@
 /* Neuigkeiten-Fenster nach einem Update. Bei jeder spürbaren Änderung NEWS_ID und NEWS ersetzen. */
 (() => {
   'use strict';
-  const NEWS_ID = '2026-11-27';
+  const NEWS_ID = '2026-11-27-polaroid';
   const TITLE = 'Neu im Wochenbild';
   const NEWS = [
-    ['Neues Design:', 'Die Oberfläche wurde überarbeitet.'],
-    ['Updates von selbst:', 'Beim Öffnen holt sich die App die neue Version und zeigt hier, was sich geändert hat.']
+    ['Echtes Format:', 'Querformat bleibt quer, Hochformat bleibt hoch. Auch bei den Fotos, die schon da sind.'],
+    ['Polaroid-Look:', 'Mit weißem Rand, Klebestreifen und Handschrift.']
   ];
   const KEY = 'wochenbild.news';   // je App eigen: alle Apps teilen sich dieselbe Adresse
   try { if (localStorage.getItem(KEY) === NEWS_ID) return; } catch (e) { return; }

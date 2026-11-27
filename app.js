@@ -215,7 +215,9 @@
       await img.decode();
       let size = 1600, q = 0.82, image = scaled(img, size, q);
       while (image.length > 1200000) { size -= 200; q -= 0.05; image = scaled(img, size, q); }
-      return { image, thumb: scaled(img, 480, 0.72) };
+      let t = 640, thumb = scaled(img, t, 0.72);
+      while (thumb.length > 190000) { t -= 80; thumb = scaled(img, t, 0.7); }
+      return { image, thumb };
     } finally { URL.revokeObjectURL(url); }
   }
 
@@ -256,7 +258,11 @@
     return h('figure', { class: 'print' },
       h('button', { class: 'print-open', type: 'button', 'aria-label': `Foto von ${memberName(p.member)} groß ansehen`,
         onclick: () => openViewer(p) },
-        h('img', { 'data-id': p.id, alt: p.caption || `Foto von ${memberName(p.member)}` })),
+        // Rahmen richtet sich nach dem Foto: Querformat über die ganze Breite, Hochformat schmal.
+        h('img', { 'data-id': p.id, alt: p.caption || `Foto von ${memberName(p.member)}`, onload: e => {
+          const { naturalWidth: w, naturalHeight: ht } = e.target;
+          e.target.closest('.print').classList.add('loaded', w > ht ? 'wide' : 'tall');
+        } })),
       h('figcaption', {},
         h('span', { class: 'who' }, memberName(p.member), mine ? h('small', {}, ' (du)') : null),
         h('button', { class: 'heart' + (p.hearted ? ' on' : ''), type: 'button', 'aria-pressed': String(p.hearted),

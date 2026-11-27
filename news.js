@@ -1,11 +1,11 @@
 /* Neuigkeiten-Fenster nach einem Update. Bei jeder spürbaren Änderung NEWS_ID und NEWS ersetzen. */
 (() => {
   'use strict';
-  const NEWS_ID = '2026-11-27-platz';
+  const NEWS_ID = '2026-11-28-speicher';
   const TITLE = 'Neu im Wochenbild';
   const NEWS = [
-    ['Polaroid-Look:', 'Fotos erscheinen im eigenen Format, quer oder hoch.'],
-    ['Platz sparen:', 'Ab 300 Fotos werden die ältesten von selbst verkleinert. Wird es trotzdem eng, sagt dir die App Bescheid.']
+    ['Seitenverhältnis bleibt erhalten:', 'Polaroid-Rahmen passen sich Hoch- und Querformat an.'],
+    ['Automatische Speicherverwaltung:', 'Ab 300 Fotos werden die ältesten komprimiert, bei knappem Speicher kommt eine Warnung.']
   ];
   const KEY = 'wochenbild.news';   // je App eigen: alle Apps teilen sich dieselbe Adresse
   try { if (localStorage.getItem(KEY) === NEWS_ID) return; } catch (e) { return; }

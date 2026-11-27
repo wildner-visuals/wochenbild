@@ -12,6 +12,7 @@
   let draft = null;      // ausgewähltes, noch nicht gesendetes Foto
   let clockOffset = 0;   // Serverzeit minus Gerätezeit
   let rendered = '';
+  let shownTab = '';
 
   const ERRORS = {
     code: 'Der Gruppencode stimmt nicht.',
@@ -74,9 +75,45 @@
   const weeksOf = id => state.photos.filter(p => p.member === id).map(p => p.week);
   const serverNow = () => Date.now() + clockOffset;
 
+  const ICONS = {
+    woche: 'M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
+    album: 'M7 3h12a2 2 0 0 1 2 2v12M3 9a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 18l4-4 3 3 3-3 4 4',
+    erfolge: 'M12 3a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM8.5 14 7 21l5-2.5 5 2.5-1.5-7',
+    galerie: 'M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM3 16l5-5 5 5 3-3 5 5M15.5 9.5h.01'
+  };
+  function icon(name) {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('class', 'icon');
+    svg.setAttribute('aria-hidden', 'true');
+    const path = document.createElementNS(ns, 'path');
+    path.setAttribute('d', ICONS[name]);
+    svg.append(path);
+    return svg;
+  }
+  const avatar = name => h('span', { class: 'avatar', 'aria-hidden': 'true' }, [...name][0].toUpperCase());
+
+  // Die Kategorienfarbe der Woche färbt den ganzen Hintergrund.
+  function tint(week) { document.body.className = `c${challenge(week).color}`; }
+
+  function celebrate() {
+    const colors = ['#ff5d5d', '#ffd24a', '#52e0a0', '#6e9bff', '#ff79b8', '#fff'];
+    const box = h('div', { class: 'party', 'aria-hidden': 'true' });
+    for (let i = 0; i < 60; i++) {
+      const bit = h('i');
+      bit.style.cssText = `left:${Math.random() * 100}%;background:${colors[i % colors.length]};animation-delay:${Math.random() * .5}s`;
+      box.append(bit);
+    }
+    document.body.append(box);
+    setTimeout(() => box.remove(), 2600);
+    if (navigator.vibrate) navigator.vibrate(40);
+  }
+
   // ---------- Anmeldung ----------
   function renderGate(mode = 'join') {
     $nav.hidden = true;
+    document.body.className = 'c0';
     const hashCode = new URLSearchParams(location.hash.slice(1)).get('code') || '';
     const code = h('input', { id: 'code', autocomplete: 'off', autocapitalize: 'none', required: true, value: read('wb_code') || hashCode });
     const name = h('input', { id: 'name', autocomplete: 'username', maxlength: 20, required: true });
@@ -125,6 +162,7 @@
     state = null;
     draft = null;
     rendered = '';
+    shownTab = '';
     thumbs.clear();
     write('wb_token', '');
     closeViewer();
@@ -202,6 +240,7 @@
       draft = null;
       await load(true);
       window.scrollTo({ top: 0, behavior: 'smooth' });
+      celebrate();
       toast('Aufgabe gecheckt!');
     } catch (e) {
       fail(e);
@@ -253,23 +292,32 @@
         h('p', {}, 'Lieber ein anderes Foto? Bis Sonntag kannst du es austauschen.'),
         h('div', { class: 'row' }, fileButton('Neu aufnehmen', 'ghost', true), fileButton('Aus Galerie', 'ghost', false)));
     } else {
-      action = h('div', { class: 'row' }, fileButton('Foto aufnehmen', 'primary', true), fileButton('Aus Galerie', 'ghost', false));
+      action = h('div', { class: 'shoot' },
+        h('label', { class: 'shot', style: 'grid-column:2' }, h('i'), 'Foto aufnehmen',
+          h('input', { type: 'file', accept: 'image/*', capture: 'environment', class: 'file', onchange: pick })),
+        h('label', { class: 'side' }, h('i', {}, icon('galerie')), 'Aus Galerie',
+          h('input', { type: 'file', accept: 'image/*', class: 'file', onchange: pick })));
     }
 
     const s = WB.streaks(weeksOf(state.me), w);
+    const today = Math.min(6, Math.max(0, Math.floor(7 - (Date.parse(state.deadline) - serverNow()) / 86400000)));
+    const count = state.members.filter(m => done.has(m.id)).length;
     return [
-      h('header', { class: `challenge viewfinder c${c.color}` },
+      h('header', { class: 'challenge viewfinder' },
         h('p', { class: 'meta' }, h('span', {}, WB.weekRange(state.first_week, w)), h('span', {}, c.category)),
         h('h1', {}, c.title),
         h('p', { class: 'hint' }, c.hint),
+        h('ol', { class: 'days', 'aria-label': 'Wochentage' }, ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map((d, i) =>
+          h('li', { class: i < today ? 'past' : i === today ? 'today' : null }, d))),
         h('p', { class: 'meta' },
           h('span', { id: 'countdown' }, WB.remaining(Date.parse(state.deadline) - serverNow())),
           h('span', {}, s.current ? `Serie: ${s.current} ${s.current === 1 ? 'Woche' : 'Wochen'}` : 'Starte deine Serie'))),
       action,
+      h('div', { class: 'progressline' }, h('h2', {}, 'Abzüge dieser Woche'),
+        h('span', {}, `${count} von ${state.members.length} gecheckt`)),
       h('ul', { class: 'crew', 'aria-label': 'Wer hat die Aufgabe gelöst' },
         state.members.map(m => h('li', { class: done.has(m.id) ? 'done' : '' },
-          (done.has(m.id) ? '✓ ' : '○ ') + m.name))),
-      h('h2', {}, 'Abzüge dieser Woche'),
+          avatar(m.name), m.name, done.has(m.id) ? ' ✓' : null))),
       photos.length ? h('div', { class: 'grid' }, photos.map(card))
         : h('p', { class: 'empty' }, 'Noch ist der Film leer. Mach den Anfang.')
     ];
@@ -296,16 +344,22 @@
     const next = WB.BADGES.find(b => b.weeks > s.best);
     return [
       h('h1', { class: 'page' }, 'Erfolge'),
+      h('div', { class: 'hero-stat' },
+        h('b', {}, String(s.current)),
+        h('span', {}, s.current === 1 ? 'Woche in Folge' : 'Wochen in Folge'),
+        h('div', { class: 'bar', 'aria-hidden': 'true' },
+          h('i', { style: `width:${next ? Math.min(100, s.current / next.weeks * 100) : 100}%` })),
+        h('p', {}, next ? `Nächstes Abzeichen: „${next.name}“ bei ${next.weeks} ${next.weeks === 1 ? 'Woche' : 'Wochen'} in Folge`
+          : 'Alle Abzeichen freigeschaltet')),
       h('div', { class: 'stats' },
-        [[s.current, 'Wochen in Folge'], [s.best, 'beste Serie'], [s.total, 'Fotos gesamt']]
+        [[s.best, 'beste Serie'], [s.total, 'Fotos gesamt']]
           .map(([n, l]) => h('div', {}, h('b', {}, String(n)), h('span', {}, l)))),
-      next ? h('p', { class: 'next' }, `Nächstes Abzeichen: „${next.name}“ bei ${next.weeks} ${next.weeks === 1 ? 'Woche' : 'Wochen'} in Folge.`) : null,
       h('ul', { class: 'badges' }, WB.BADGES.map(b => h('li', { class: s.best >= b.weeks ? 'got' : '' },
-        h('b', {}, String(b.weeks)), h('span', {}, b.name), h('small', {}, s.best >= b.weeks ? 'freigeschaltet' : 'gesperrt')))),
+        h('b', {}, String(b.weeks)), h('span', {}, b.name)))),
       h('h2', {}, 'Die Runde'),
       h('ol', { class: 'ranking' }, ranking.map(r => h('li', {},
-        h('span', {}, r.m.name),
-        h('span', {}, `Serie ${r.s.current} · ${r.s.total} ${r.s.total === 1 ? 'Foto' : 'Fotos'}`)))),
+        avatar(r.m.name), h('span', { class: 'name' }, r.m.name),
+        h('small', {}, `Serie ${r.s.current} · ${r.s.total} ${r.s.total === 1 ? 'Foto' : 'Fotos'}`)))),
       h('div', { class: 'account' },
         h('p', {}, `Angemeldet als ${memberName(state.me)}`),
         h('button', { class: 'btn ghost', type: 'button', onclick: shareLink }, 'Link zum Einladen kopieren'),
@@ -325,11 +379,14 @@
   function render() {
     if (!state) return;
     const views = { woche: viewWeek, album: viewAlbum, erfolge: viewRewards };
-    $app.replaceChildren(h('div', { class: 'view' }, views[tab]()));
+    tint(state.week);
+    const still = shownTab === tab;
+    shownTab = tab;
+    $app.replaceChildren(h('div', { class: still ? 'view still' : 'view' }, views[tab]()));
     $nav.hidden = false;
     $nav.replaceChildren(...[['woche', 'Diese Woche'], ['album', 'Album'], ['erfolge', 'Erfolge']].map(([id, label]) =>
       h('button', { type: 'button', class: id === tab ? 'on' : '', 'aria-current': id === tab ? 'page' : null,
-        onclick: () => { tab = id; render(); window.scrollTo(0, 0); } }, label)));
+        onclick: () => { tab = id; render(); window.scrollTo(0, 0); } }, icon(id), label)));
     loadThumbs().catch(fail);
   }
 
@@ -389,6 +446,14 @@
     }
   }
 
-  if ('serviceWorker' in navigator && !LOCAL) navigator.serviceWorker.register('sw.js');
+  // Automatische Aktualisierung: beim Öffnen nach einer neuen Version suchen; wird sie übernommen, einmal neu laden.
+  if ('serviceWorker' in navigator && !LOCAL) {
+    const hadController = !!navigator.serviceWorker.controller;
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (hadController && !reloaded) { reloaded = true; location.reload(); }
+    });
+    navigator.serviceWorker.register('sw.js').then((reg) => reg.update()).catch(() => {});
+  }
   start();
 })();

@@ -1,9 +1,10 @@
 /* Neuigkeiten-Fenster nach einem Update. Bei jeder spürbaren Änderung NEWS_ID und NEWS ersetzen. */
 (() => {
   'use strict';
-  const NEWS_ID = '2026-11-28-speicher';
+  const NEWS_ID = '2026-11-28-hilfe';
   const TITLE = 'Neu im Wochenbild';
   const NEWS = [
+    ['Hilfe-Knopf unten rechts:', 'Schreib direkt, was nicht klappt. Die Nachricht landet per Telegram und E-Mail bei Julius, mit App und Uhrzeit.'],
     ['Seitenverhältnis bleibt erhalten:', 'Polaroid-Rahmen passen sich Hoch- und Querformat an.'],
     ['Automatische Speicherverwaltung:', 'Ab 300 Fotos werden die ältesten komprimiert, bei knappem Speicher kommt eine Warnung.']
   ];

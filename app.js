@@ -25,6 +25,7 @@
     week_over: 'Die Woche ist gerade zu Ende gegangen. Schau dir die neue Aufgabe an.',
     image: 'Dieses Bild konnte nicht gespeichert werden.',
     not_yours: 'Du kannst nur deine eigenen Fotos löschen.',
+    volume: 'Cloud-Volumen voll. Bitte gib dem Administrator Bescheid.',
     network: 'Keine Verbindung. Prüf dein Internet und versuch es noch einmal.'
   };
 
@@ -39,7 +40,11 @@
       res = await fetch(`${API}/rest/v1/rpc/${name}`, { method: 'POST', headers, body: JSON.stringify(args) });
       data = await res.json();
     } catch { throw new Error('network'); }
-    if (!res.ok) throw new Error('network');
+    if (!res.ok) {
+      // Ist die Datenbank voll, schaltet Supabase sie auf „nur lesen“.
+      if (data && /read-only|disk full/i.test(data.message || '')) { warnVolume(true); throw new Error('volume'); }
+      throw new Error('network');
+    }
     if (data && data.error) {
       if (data.error === 'session') { signOut(); }
       throw new Error(data.error);
@@ -169,6 +174,37 @@
     renderGate('login');
   }
 
+  // ---------- Speicherplatz ----------
+  // Ältere Fotos (jenseits der neuesten 300) nach und nach verkleinern, höchstens 2 je Öffnen.
+  let shrunk = false;
+  async function shrinkOld() {
+    if (shrunk || !state || !state.shrink || !state.shrink.length) return;
+    shrunk = true;
+    for (const id of state.shrink) {
+      const old = (await rpc('wb_images', { p_token: token, p_ids: [id], p_full: true })).images[id];
+      if (!old) continue;
+      const img = new Image();
+      img.src = 'data:image/jpeg;base64,' + old;
+      await img.decode();
+      const small = scaled(img, 900, 0.55);
+      await rpc('wb_shrink', { p_token: token, p_id: id, p_image: small.length < old.length * 0.8 ? small : null });
+    }
+  }
+
+  // Hinweisfenster, wenn der Speicher knapp wird: höchstens einmal am Tag (beim Fehlschlag immer).
+  function warnVolume(always) {
+    const today = new Date().toDateString();
+    if (document.querySelector('.alarm') || (!always && read('wb_volume') === today)) return;
+    const box = h('div', { class: 'alarm', role: 'alertdialog', 'aria-modal': 'true', 'aria-label': 'Speicher fast voll' },
+      h('div', {},
+        h('p', { class: 'alarm-icon', 'aria-hidden': 'true' }, '📸☁️'),
+        h('h2', {}, 'Das Fotoalbum platzt gleich!'),
+        h('p', {}, 'Bitte gib dem Administrator Bescheid:'),
+        h('p', { class: 'ticket' }, 'Ticket „Cloud-Volumen“'),
+        h('button', { class: 'btn primary', type: 'button', onclick: () => { write('wb_volume', today); box.remove(); } }, 'Mach ich!')));
+    document.body.append(box);
+  }
+
   // ---------- Daten ----------
   async function load(force) {
     const next = await rpc('wb_state', { p_token: token });
@@ -180,6 +216,8 @@
       rendered = fingerprint;
       render();
     }
+    if (state.full) warnVolume();
+    shrinkOld().catch(() => {});   // läuft leise nebenher
   }
 
   async function loadThumbs() {

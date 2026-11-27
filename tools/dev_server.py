@@ -22,6 +22,8 @@ FIRST_WEEK = dt.date(2026, 11, 23)
 CODE = 'testcode'
 JPEG = re.compile(r'^/9j/[A-Za-z0-9+/]+={0,2}$')
 members, sessions, photos, hearts = {}, {}, {}, set()
+KEEP = int(os.environ.get('WB_KEEP', 300))
+FULL = int(os.environ.get('WB_FULL', 380 * 1024 * 1024))
 
 
 def current_week():
@@ -87,10 +89,31 @@ def wb_state(p_token):
     return {
         'me': me, 'week': week, 'first_week': FIRST_WEEK.isoformat(),
         'now': dt.datetime.now(BERLIN).isoformat(), 'deadline': end.isoformat(),
+        'shrink': shrinkable()[:2],
+        'full': sum(len(p['image']) + len(p['thumb']) for p in photos.values()) > FULL,
         'members': [{'id': i, 'name': m['name']} for i, m in members.items()],
         'photos': [{'id': i, 'member': p['member'], 'week': p['week'], 'caption': p['caption'], 'at': p['at'],
                     'hearts': sum(1 for h in hearts if h[0] == i), 'hearted': (i, me) in hearts} for i, p in rows],
     }
+
+
+def shrinkable():
+    rows = sorted(photos.items(), key=lambda kv: (kv[1]['week'], kv[1]['at']), reverse=True)[KEEP:]
+    return [i for i, p in reversed(rows) if not p.get('small')]
+
+
+def wb_shrink(p_token, p_id, p_image):
+    if p_token not in sessions:
+        return err('session')
+    if p_id not in shrinkable():
+        return err('image')
+    if p_image is not None:
+        if not (3000 <= len(p_image) <= 400000 and JPEG.match(p_image)):
+            return err('image')
+        if len(p_image) < len(photos[p_id]['image']):
+            photos[p_id]['image'] = p_image
+    photos[p_id]['small'] = True
+    return {'ok': True}
 
 
 def wb_images(p_token, p_ids, p_full):
@@ -145,7 +168,7 @@ def wb_heart(p_token, p_id):
     return {'ok': True}
 
 
-RPC = {f.__name__: f for f in (wb_join, wb_login, wb_logout, wb_state, wb_images, wb_upload, wb_delete, wb_heart)}
+RPC = {f.__name__: f for f in (wb_join, wb_login, wb_logout, wb_state, wb_images, wb_upload, wb_delete, wb_heart, wb_shrink)}
 
 
 class Handler(SimpleHTTPRequestHandler):

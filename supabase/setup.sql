@@ -43,6 +43,7 @@ create table wb.photos (
   caption text not null default '',
   image text not null,
   thumb text not null,
+  small boolean not null default false,
   created_at timestamptz not null default now(),
   unique (member_id, week)
 );
@@ -108,6 +109,17 @@ language sql stable set search_path = '' as $$
    where token_hash = encode(extensions.digest(coalesce(p_token, ''), 'sha256'), 'hex');
 $$;
 
+-- Platz sparen: Die neuesten 300 Fotos bleiben in voller Qualität, ältere dürfen verkleinert werden
+-- (älteste zuerst). Das Verkleinern selbst macht die App, weil die Datenbank keine Bilder umrechnen kann.
+create function wb.shrinkable() returns setof uuid
+language sql stable set search_path = '' as $$
+  select id from (
+    select id, small, week, created_at, row_number() over (order by week desc, created_at desc, id) as rn
+      from wb.photos) p
+   where rn > 300 and not small
+   order by week, created_at;
+$$;
+
 create function public.wb_join(p_code text, p_name text, p_pin text) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare e text; n text := btrim(regexp_replace(coalesce(p_name, ''), '\s+', ' ', 'g')); m uuid;
@@ -164,6 +176,8 @@ begin
     'week', w,
     'first_week', f,
     'now', now(),
+    'shrink', (select coalesce(jsonb_agg(s.id), '[]'::jsonb) from (select wb.shrinkable() as id limit 2) s),
+    'full', (select coalesce(sum(octet_length(image) + octet_length(thumb)), 0) > 380 * 1024 * 1024 from wb.photos),
     'deadline', ((f + (w + 1) * 7)::timestamp at time zone 'Europe/Berlin'),
     'members', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'name', name) order by created_at), '[]'::jsonb)
                   from wb.members),
@@ -229,14 +243,31 @@ begin
   return jsonb_build_object('ok', true);
 end $$;
 
+-- Ersetzt ein altes Foto durch eine kleinere Fassung. Nur für freigegebene Fotos, nur kleiner, nur einmal.
+-- p_image = null: lohnt sich nicht, nur als erledigt markieren.
+create function public.wb_shrink(p_token text, p_id uuid, p_image text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+begin
+  if wb.member_of(p_token) is null then return jsonb_build_object('error', 'session'); end if;
+  if not exists (select 1 from wb.shrinkable() s where s = p_id) then return jsonb_build_object('error', 'image'); end if;
+  if p_image is null then
+    update wb.photos set small = true where id = p_id;
+  elsif length(p_image) between 3000 and 400000 and p_image ~ '^/9j/[A-Za-z0-9+/]+={0,2}$' then
+    update wb.photos set image = p_image, small = true where id = p_id and length(p_image) < length(image);
+  else
+    return jsonb_build_object('error', 'image');
+  end if;
+  return jsonb_build_object('ok', true);
+end $$;
+
 revoke execute on all functions in schema wb from public, anon, authenticated;
 revoke execute on function
   public.wb_join(text, text, text), public.wb_login(text, text, text), public.wb_logout(text),
   public.wb_state(text), public.wb_images(text, uuid[], boolean),
-  public.wb_upload(text, int, text, text, text), public.wb_delete(text, uuid), public.wb_heart(text, uuid)
+  public.wb_upload(text, int, text, text, text), public.wb_delete(text, uuid), public.wb_heart(text, uuid), public.wb_shrink(text, uuid, text)
   from public;
 grant execute on function
   public.wb_join(text, text, text), public.wb_login(text, text, text), public.wb_logout(text),
   public.wb_state(text), public.wb_images(text, uuid[], boolean),
-  public.wb_upload(text, int, text, text, text), public.wb_delete(text, uuid), public.wb_heart(text, uuid)
+  public.wb_upload(text, int, text, text, text), public.wb_delete(text, uuid), public.wb_heart(text, uuid), public.wb_shrink(text, uuid, text)
   to anon;

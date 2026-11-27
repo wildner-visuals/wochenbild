@@ -214,3 +214,11 @@ nav button.on { background: var(--raised); color: var(--fg); }
 .viewer img { background: #fffefb; padding: 10px 10px 34px; border-radius: 3px; rotate: -.6deg; }
 
 #app { overflow-x: clip; } /* gedrehte Abzüge und Stempel verbreitern die Seite nicht */
+
+/* Hinweis „Cloud-Volumen“ */
+.alarm { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 20px; background: rgb(5 6 9 / .78); }
+.alarm > div { max-width: 340px; width: 100%; padding: 24px 22px; border-radius: 22px; text-align: center; background: var(--surface); border: 2px solid var(--gold); box-shadow: 0 0 40px -10px var(--gold); }
+.alarm h2 { margin: 6px 0 12px; }
+.alarm-icon { font-size: 42px; margin: 0; }
+.ticket { font: 800 22px var(--display); color: var(--gold); border: 2px dashed var(--gold); border-radius: 10px; padding: 10px; margin: 12px 0 18px; }
+.alarm .btn { width: 100%; }

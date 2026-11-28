@@ -1,12 +1,12 @@
 /* Neuigkeiten-Fenster nach einem Update. Bei jeder spürbaren Änderung NEWS_ID und NEWS ersetzen. */
 (() => {
   'use strict';
-  const NEWS_ID = '2026-11-28-hilfe';
+  const NEWS_ID = '2026-11-28-push-neustart';
   const TITLE = 'Neu im Wochenbild';
   const NEWS = [
-    ['Hilfe-Knopf unten rechts:', 'Schreib direkt, was nicht klappt. Die Nachricht landet per Telegram und E-Mail bei Julius, mit App und Uhrzeit.'],
-    ['Seitenverhältnis bleibt erhalten:', 'Polaroid-Rahmen passen sich Hoch- und Querformat an.'],
-    ['Automatische Speicherverwaltung:', 'Ab 300 Fotos werden die ältesten komprimiert, bei knappem Speicher kommt eine Warnung.']
+    ['Erinnerungen aufs Handy:', 'Unten links kannst du Push-Benachrichtigungen aktivieren. Die Anmeldung wird beim Server gespeichert und beim Öffnen geprüft.'],
+    ['Support oben rechts:', 'Für Wünsche, Fehler und Fragen bitte den Support-Knopf nutzen. Das ist der direkte Weg zu Julius.'],
+    ['Anmeldung neu:', 'Alle Geräte melden sich einmal neu an, damit der Schlüssel überall stimmt.'],
   ];
   const KEY = 'wochenbild.news';   // je App eigen: alle Apps teilen sich dieselbe Adresse
   try { if (localStorage.getItem(KEY) === NEWS_ID) return; } catch (e) { return; }

@@ -1,5 +1,5 @@
 /* Netz zuerst, Cache nur als Rückfall – so kommt jedes Update sofort an. Fotos werden nicht gecacht (POST). */
-const CACHE = 'wochenbild-v29';
+const CACHE = 'wochenbild-v30';
 const FILES = ['./', 'hilfe.js', 'index.html', 'news.js', 'style.css', 'config.js', 'challenges.js', 'logic.js', 'app.js',
   'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 

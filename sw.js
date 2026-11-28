@@ -1,5 +1,5 @@
 /* Netz zuerst, Cache nur als Rückfall – so kommt jedes Update sofort an. Fotos werden nicht gecacht (POST). */
-const CACHE = 'wochenbild-v15';
+const CACHE = 'wochenbild-v16';
 const FILES = ['./', 'hilfe.js', 'index.html', 'news.js', 'style.css', 'config.js', 'challenges.js', 'logic.js', 'app.js',
   'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
@@ -19,4 +19,15 @@ self.addEventListener('fetch', e => {
       return res;
     })
     .catch(() => caches.match(e.request, { ignoreSearch: true })));
+});
+
+// --- Web-Push (gemeinsam) ---
+self.addEventListener('push', (event) => {
+  let d = {};
+  try { d = event.data ? event.data.json() : {}; } catch (e) {}
+  event.waitUntil(self.registration.showNotification(d.title || 'Nachricht', { body: d.text || '', data: { url: d.url || '/' } }));
+});
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(clients.openWindow((event.notification.data && event.notification.data.url) || '/'));
 });

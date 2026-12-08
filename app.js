@@ -25,6 +25,7 @@
     week_over: 'Die Woche ist gerade zu Ende gegangen. Schau dir die neue Aufgabe an.',
     image: 'Dieses Bild konnte nicht gespeichert werden.',
     not_yours: 'Du kannst nur deine eigenen Fotos löschen.',
+    empty: 'Der Kommentar ist leer.',
     volume: 'Cloud-Volumen voll. Bitte gib dem Administrator Bescheid.',
     network: 'Keine Verbindung. Prüf dein Internet und versuch es noch einmal.'
   };
@@ -450,11 +451,41 @@
         toast('Foto gelöscht.');
       } catch (err) { fail(err); }
     } }, 'Foto löschen') : null;
+    // Kommentare: eigene lassen sich löschen (erst Nachfrage, dann weg).
+    const list = h('div', { class: 'comment-list' }, h('p', { class: 'empty' }, 'Lade Kommentare …'));
+    const input = h('input', { type: 'text', maxlength: '140', placeholder: 'Kommentar schreiben …', 'aria-label': 'Kommentar schreiben', autocomplete: 'off' });
+    const send = h('button', { class: 'btn primary', type: 'submit' }, 'Senden');
+    const commentRow = c => {
+      const mine = c.member === state.me;
+      let armed = false;
+      const rm = mine ? h('button', { class: 'comment-del', type: 'button', onclick: async e => {
+        if (!armed) { armed = true; e.target.textContent = 'Wirklich löschen?'; return; }
+        try { await rpc('wb_comment_delete', { p_token: token, p_id: c.id }); await loadComments(); }
+        catch (err) { fail(err); }
+      } }, 'Löschen') : null;
+      return h('div', { class: 'comment' }, h('b', {}, memberName(c.member), mine ? ' (du)' : ''), ' ', h('span', {}, c.body), rm);
+    };
+    async function loadComments() {
+      const r = await rpc('wb_comments', { p_token: token, p_id: p.id });
+      list.replaceChildren(...(r.comments.length ? r.comments.map(commentRow) : [h('p', { class: 'empty' }, 'Noch keine Kommentare.')]));
+    }
+    async function sendComment(e) {
+      e.preventDefault();
+      const text = input.value.trim();
+      if (!text) return;
+      send.disabled = true;
+      try { await rpc('wb_comment', { p_token: token, p_id: p.id, p_text: text }); input.value = ''; await loadComments(); }
+      catch (err) { fail(err); }
+      finally { send.disabled = false; }
+    }
     const box = h('div', { class: 'viewer', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Foto' },
       img,
       h('p', {}, h('b', {}, memberName(p.member)), ' · ', challenge(p.week).title, p.caption ? ` · ${p.caption}` : ''),
+      h('section', { class: 'comments-box', 'aria-label': 'Kommentare' }, list,
+        h('form', { class: 'comment-form', onsubmit: sendComment }, input, send)),
       h('div', { class: 'row' }, del, h('button', { class: 'btn light', type: 'button', onclick: closeViewer }, 'Schließen')));
     document.body.append(box);
+    loadComments().catch(fail);
     try {
       const r = await rpc('wb_images', { p_token: token, p_ids: [p.id], p_full: true });
       if (r.images[p.id]) img.src = 'data:image/jpeg;base64,' + r.images[p.id];

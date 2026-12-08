@@ -184,6 +184,14 @@ nav button.on { background: var(--raised); color: var(--fg); }
 .viewer img { min-height: 0; max-width: 100%; flex: 0 1 auto; object-fit: contain; align-self: center; border-radius: 6px; }
 .viewer p { margin: 0; text-align: center; overflow-wrap: anywhere; }
 .viewer .row { max-width: 460px; width: 100%; align-self: center; }
+.comments-box { max-width: 460px; width: 100%; align-self: center; display: flex; flex-direction: column; gap: 8px; }
+.comment-list { max-height: 22vh; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; font-size: 14px; text-align: left; }
+.comment-list .empty { margin: 0; font-size: 13px; opacity: .6; }
+.comment { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; overflow-wrap: anywhere; }
+.comment-del { background: none; border: 0; color: var(--muted, #8a9bb0); font: inherit; font-size: 12px; padding: 0; cursor: pointer; }
+.comment-form { display: flex; gap: 8px; }
+.comment-form input { flex: 1; min-width: 0; padding: 10px 12px; border-radius: 10px; border: 1px solid rgb(255 255 255 / .18); background: rgb(255 255 255 / .06); color: #fff; }
+.comment-form button { flex: 0 0 auto; }
 
 /* Blitz und Konfetti nach dem Einreichen */
 .party { position: fixed; inset: 0; z-index: 25; pointer-events: none; overflow: hidden; }

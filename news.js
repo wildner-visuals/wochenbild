@@ -1,11 +1,11 @@
 /* Neuigkeiten-Fenster nach einem Update. Bei jeder spürbaren Änderung NEWS_ID und NEWS ersetzen. */
 (() => {
   'use strict';
-  const NEWS_ID = '2026-11-28-push-nein';
+  const NEWS_ID = '2026-12-08-kommentare';
   const TITLE = 'Neu im Wochenbild';
   const NEWS = [
-    ['Weniger Rauschen:', 'Sagst du Nein zu den Erinnerungen, verschwindet der Knopf unten links und bleibt weg. Ein Schalter, kein Dauer-Banner.'],
-    ['Neu gefragt:', 'Wer schon Nein gesagt hat, bekommt bei Bedarf einmal ein kurzes Pop-up. Die Entscheidung bleibt immer bei dir.'],
+    ['Kommentare:', 'Zu jedem Foto kannst du jetzt einen kurzen Kommentar schreiben. Tippe dafür auf ein Foto.'],
+    ['Ruhiger wischen:', 'Die Seite lässt sich nur noch von oben nach unten schieben, nicht mehr zur Seite.'],
   ];
   const KEY = 'wochenbild.news';   // je App eigen: alle Apps teilen sich dieselbe Adresse
   try { if (localStorage.getItem(KEY) === NEWS_ID) return; } catch (e) { return; }

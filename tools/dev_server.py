@@ -22,6 +22,7 @@ FIRST_WEEK = dt.date(2026, 11, 23)
 CODE = 'testcode'
 JPEG = re.compile(r'^/9j/[A-Za-z0-9+/]+={0,2}$')
 members, sessions, photos, hearts = {}, {}, {}, set()
+comments = {}  # id -> {'photo': id, 'member': id, 'body': str, 'at': datetime}
 KEEP = int(os.environ.get('WB_KEEP', 300))
 FULL = int(os.environ.get('WB_FULL', 380 * 1024 * 1024))
 
@@ -145,6 +146,40 @@ def wb_upload(p_token, p_week, p_image, p_thumb, p_caption):
 def drop(pid):
     photos.pop(pid, None)
     hearts.difference_update({h for h in hearts if h[0] == pid})
+    for cid in [c for c, v in comments.items() if v['photo'] == pid]:
+        comments.pop(cid)
+
+
+def wb_comments(p_token, p_id):
+    if not sessions.get(p_token):
+        return err('session')
+    rows = sorted((c for c in comments.items() if c[1]['photo'] == p_id), key=lambda c: (c[1]['at'], c[0]))
+    return {'comments': [{'id': cid, 'member': v['member'], 'body': v['body'], 'at': v['at'].isoformat()}
+                         for cid, v in rows]}
+
+
+def wb_comment(p_token, p_id, p_text):
+    me = sessions.get(p_token)
+    if not me:
+        return err('session')
+    body = ' '.join(p_text.split())[:140]
+    if not body:
+        return err('empty')
+    if p_id not in photos:
+        return err('image')
+    cid = str(uuid.uuid4())
+    comments[cid] = {'photo': p_id, 'member': me, 'body': body, 'at': dt.datetime.now(dt.timezone.utc)}
+    return {'id': cid}
+
+
+def wb_comment_delete(p_token, p_id):
+    me = sessions.get(p_token)
+    if not me:
+        return err('session')
+    if comments.get(p_id, {}).get('member') != me:
+        return err('not_yours')
+    comments.pop(p_id)
+    return {'ok': True}
 
 
 def wb_delete(p_token, p_id):
@@ -168,7 +203,8 @@ def wb_heart(p_token, p_id):
     return {'ok': True}
 
 
-RPC = {f.__name__: f for f in (wb_join, wb_login, wb_logout, wb_state, wb_images, wb_upload, wb_delete, wb_heart, wb_shrink)}
+RPC = {f.__name__: f for f in (wb_join, wb_login, wb_logout, wb_state, wb_images, wb_upload, wb_delete, wb_heart, wb_shrink,
+                               wb_comments, wb_comment, wb_comment_delete)}
 
 
 class Handler(SimpleHTTPRequestHandler):

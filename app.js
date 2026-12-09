@@ -375,7 +375,8 @@
     return [
       h('h1', { class: 'page' }, 'Album'),
       withPhotos.length ? withPhotos.map(w => h('section', { class: 'album-week' },
-        h('h2', {}, challenge(w).title, h('small', {}, WB.weekRange(state.first_week, w))),
+        h('h2', {}, challenge(w).title, h('small', {}, WB.weekRange(state.first_week, w)),
+          h('small', { class: 'anzahl' }, (n => `${n} ${n === 1 ? 'Foto' : 'Fotos'}`)(state.photos.filter(p => p.week === w).length))),
         h('div', { class: 'grid' }, state.photos.filter(p => p.week === w).map(card))))
         : h('p', { class: 'empty' }, 'Hier landen die Fotos vergangener Wochen. Ab Montag ist die erste Seite gefüllt.')
     ];

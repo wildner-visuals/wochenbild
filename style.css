@@ -234,3 +234,39 @@ nav button.on { background: var(--raised); color: var(--fg); }
 /* Feinschliff: sichtbarer Fokus für Tastatur, ruhige Bewegung bei reduzierter Bewegung */
 :focus-visible{outline:2px solid var(--accent,#3b82f6);outline-offset:2px}
 @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* ---------- Bewegung und Bedienung 09.12.2026 ---------- */
+/* Reiterwechsel: Inhalte gleiten gestaffelt herein (nicht beim stillen Neuzeichnen) */
+.view:not(.still) > * { animation: wb-in .34s cubic-bezier(.2,.8,.25,1) both; }
+.view:not(.still) > :nth-child(2) { animation-delay: 50ms; } .view:not(.still) > :nth-child(3) { animation-delay: 100ms; }
+.view:not(.still) > :nth-child(4) { animation-delay: 140ms; } .view:not(.still) > :nth-child(n+5) { animation-delay: 180ms; }
+@keyframes wb-in { from { opacity: 0; transform: translateY(12px); } }
+/* Abzeichen erscheinen nacheinander, erreichte glänzen kurz */
+.view:not(.still) .badges li { animation: wb-badge .4s cubic-bezier(.3,1.4,.5,1) both; }
+.view:not(.still) .badges li:nth-child(2) { animation-delay: 60ms; } .view:not(.still) .badges li:nth-child(3) { animation-delay: 120ms; }
+.view:not(.still) .badges li:nth-child(4) { animation-delay: 180ms; } .view:not(.still) .badges li:nth-child(5) { animation-delay: 240ms; }
+.view:not(.still) .badges li:nth-child(n+6) { animation-delay: 300ms; }
+@keyframes wb-badge { from { opacity: 0; transform: scale(.85); } }
+.view:not(.still) .bar i { animation: wb-grow .8s cubic-bezier(.2,.8,.25,1) .2s both; transform-origin: left; }
+@keyframes wb-grow { from { transform: scaleX(0); } }
+/* Herz hüpft */
+.heart { transition: transform .14s ease-out, color .2s; }
+.heart.pop { animation: wb-heart .4s cubic-bezier(.3,1.6,.5,1); }
+@keyframes wb-heart { 40% { transform: scale(1.35); } }
+.heart:disabled { opacity: 1; }
+/* Navigation: Rückmeldung beim Tippen */
+nav button { transition: transform .14s ease-out, background-color .2s ease-out, color .2s ease-out; }
+nav button:active { transform: scale(.94); }
+.switch button { transition: background-color .2s ease-out, color .2s ease-out; }
+.side:active i { transform: scale(.92); } .side i { transition: transform .12s; }
+/* Großansicht blendet weich auf */
+.viewer { animation: wb-fade .22s ease-out; }
+.viewer img { animation: wb-zoom .3s cubic-bezier(.2,.8,.25,1); }
+@keyframes wb-fade { from { opacity: 0; } }
+@keyframes wb-zoom { from { opacity: 0; transform: scale(.94); } }
+.btn.danger.armed { background: var(--danger); color: #2a0a07; }
+/* Kommentar löschen: Tipp-Fläche groß genug */
+.comment-del { min-height: 44px; padding: 0 8px; margin: -12px 0; }
+/* Hinweis gleitet herein */
+#toast:not([hidden]) { animation: wb-toast .26s cubic-bezier(.2,.8,.25,1); }
+@keyframes wb-toast { from { opacity: 0; transform: translateY(12px); } }

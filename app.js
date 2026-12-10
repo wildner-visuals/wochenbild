@@ -306,7 +306,16 @@
         h('span', { class: 'who' }, memberName(p.member), mine ? h('small', {}, ' (du)') : null),
         h('button', { class: 'heart' + (p.hearted ? ' on' : ''), type: 'button', 'aria-pressed': String(p.hearted),
           'aria-label': 'Herz geben',
-          onclick: () => rpc('wb_heart', { p_token: token, p_id: p.id }).then(() => load()).catch(fail) },
+          // Sofort umschalten (mit kleinem Hüpfer), dann mit dem Server abgleichen
+          onclick: e => {
+            const b = e.currentTarget; if (b.disabled) return;
+            p.hearted = !p.hearted; p.hearts += p.hearted ? 1 : -1;
+            b.className = 'heart pop' + (p.hearted ? ' on' : ''); b.setAttribute('aria-pressed', String(p.hearted));
+            b.textContent = (p.hearted ? '♥ ' : '♡ ') + p.hearts; b.disabled = true;
+            if (p.hearted && navigator.vibrate) navigator.vibrate(10);
+            rpc('wb_heart', { p_token: token, p_id: p.id }).then(() => load()).catch(err => { fail(err); load().catch(() => {}); })
+              .finally(() => { b.disabled = false; });
+          } },
           (p.hearted ? '♥ ' : '♡ ') + p.hearts),
         p.caption ? h('span', { class: 'note' }, p.caption) : null));
   }
@@ -434,6 +443,18 @@
       h('button', { type: 'button', class: id === tab ? 'on' : '', 'aria-current': id === tab ? 'page' : null,
         onclick: () => { tab = id; render(); window.scrollTo(0, 0); } }, icon(id), label)));
     loadThumbs().catch(fail);
+    if (!still) countUp();
+  }
+
+  // Zahlen bei „Erfolge“ zählen beim Öffnen hoch
+  function countUp() {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    document.querySelectorAll('.hero-stat b, .stats b').forEach(el => {
+      const end = parseInt(el.textContent, 10); if (!(end > 0)) return;
+      const t0 = performance.now(), dur = Math.min(900, 300 + end * 60);
+      const step = now => { const k = Math.min(1, (now - t0) / dur); el.textContent = String(Math.round(end * (1 - Math.pow(1 - k, 3)))); if (k < 1) requestAnimationFrame(step); };
+      el.textContent = '0'; requestAnimationFrame(step);
+    });
   }
 
   // ---------- Großansicht ----------
@@ -442,9 +463,15 @@
   async function openViewer(p) {
     closeViewer();
     const img = h('img', { alt: p.caption || 'Foto', src: thumbs.has(p.id) ? 'data:image/jpeg;base64,' + thumbs.get(p.id) : null });
-    let armed = false;
+    let armed = false, disarm;
     const del = p.member === state.me ? h('button', { class: 'btn danger', type: 'button', onclick: async e => {
-      if (!armed) { armed = true; e.target.textContent = 'Wirklich löschen?'; return; }
+      // Erst nachfragen; ohne zweiten Tipp nach 4 Sekunden wieder entschärfen
+      if (!armed) {
+        armed = true; e.target.textContent = 'Wirklich löschen?'; e.target.classList.add('armed');
+        clearTimeout(disarm); disarm = setTimeout(() => { armed = false; e.target.textContent = 'Foto löschen'; e.target.classList.remove('armed'); }, 4000);
+        return;
+      }
+      clearTimeout(disarm);
       try {
         await rpc('wb_delete', { p_token: token, p_id: p.id });
         closeViewer();
@@ -460,7 +487,7 @@
       const mine = c.member === state.me;
       let armed = false;
       const rm = mine ? h('button', { class: 'comment-del', type: 'button', onclick: async e => {
-        if (!armed) { armed = true; e.target.textContent = 'Wirklich löschen?'; return; }
+        if (!armed) { armed = true; e.target.textContent = 'Wirklich löschen?'; setTimeout(() => { armed = false; e.target.textContent = 'Löschen'; }, 4000); return; }
         try { await rpc('wb_comment_delete', { p_token: token, p_id: c.id }); await loadComments(); }
         catch (err) { fail(err); }
       } }, 'Löschen') : null;

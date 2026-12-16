@@ -23,12 +23,18 @@
     { weeks: 100, name: 'Legende' }
   ];
 
-  // "2026-11-23" + Woche -> "23.11. – 29.11."
+  // "2026-11-23" + Woche -> "23. bis 29. November" oder "30. November bis 6. Dezember"
   function weekRange(firstWeek, week) {
     const [y, m, d] = firstWeek.split('-').map(Number);
-    const fmt = off => new Date(Date.UTC(y, m - 1, d + week * 7 + off))
-      .toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', timeZone: 'UTC' });
-    return fmt(0) + ' – ' + fmt(6);
+    const day = off => new Date(Date.UTC(y, m - 1, d + week * 7 + off)), a = day(0), b = day(6);
+    const fmt = (x, month) => x.toLocaleDateString('de-DE', { day: 'numeric', ...(month ? { month: 'long' } : {}), timeZone: 'UTC' });
+    const same = a.getUTCMonth() === b.getUTCMonth();
+    return (same ? a.getUTCDate() + '.' : fmt(a, true)) + ' bis ' + fmt(b, true);
+  }
+  // Jahr einer Woche: das Jahr, in dem ihr Donnerstag liegt (wie bei Kalenderwochen)
+  function weekYear(firstWeek, week) {
+    const [y, m, d] = firstWeek.split('-').map(Number);
+    return new Date(Date.UTC(y, m - 1, d + week * 7 + 3)).getUTCFullYear();
   }
 
   function remaining(ms) {
@@ -39,5 +45,5 @@
     return `noch ${Math.max(1, min)} Min.`;
   }
 
-  window.WB = { streaks, BADGES, weekRange, remaining };
+  window.WB = { streaks, BADGES, weekRange, weekYear, remaining };
 })();

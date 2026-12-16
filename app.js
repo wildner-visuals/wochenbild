@@ -9,6 +9,9 @@
   let token = read('wb_token');
   let state = null;
   let tab = 'woche';
+  // Eigene Aufgaben: null = noch unbekannt, false = Datenbank kennt sie noch nicht (supabase/2026-12-17-eigene-aufgaben.sql)
+  let ideas = { on: null, list: [], picks: {} };
+  let albumWho = 'alle';
   let draft = null;      // ausgewähltes, noch nicht gesendetes Foto
   let clockOffset = 0;   // Serverzeit minus Gerätezeit
   let rendered = '';
@@ -26,6 +29,8 @@
     image: 'Dieses Bild konnte nicht gespeichert werden.',
     not_yours: 'Du kannst nur deine eigenen Fotos löschen.',
     empty: 'Der Kommentar ist leer.',
+    idea_title: 'Die Aufgabe braucht 3 bis 40 Zeichen.',
+    idea_limit: 'Du hast schon 3 offene Vorschläge. Lösch einen, dann passt der nächste.',
     volume: 'Cloud-Volumen voll. Bitte gib dem Administrator Bescheid.',
     network: 'Keine Verbindung. Prüf dein Internet und versuch es noch einmal.'
   };
@@ -44,7 +49,7 @@
     if (!res.ok) {
       // Ist die Datenbank voll, schaltet Supabase sie auf „nur lesen“.
       if (data && /read-only|disk full/i.test(data.message || '')) { warnVolume(true); throw new Error('volume'); }
-      throw new Error('network');
+      throw new Error(res.status === 404 ? 'missing' : 'network');
     }
     if (data && data.error) {
       if (data.error === 'session') { signOut(); }
@@ -76,7 +81,11 @@
   }
   const fail = e => toast(ERRORS[e.message] || 'Das hat nicht geklappt. Bitte noch einmal versuchen.');
 
-  const challenge = week => window.CHALLENGES[week % window.CHALLENGES.length];
+  // Gewählte Vorschläge der Gruppe ersetzen die Aufgabe ihrer Woche
+  const challenge = week => {
+    const base = window.CHALLENGES[week % window.CHALLENGES.length], own = ideas.picks[week];
+    return own ? { title: own.title, hint: own.hint || 'Eure eigene Aufgabe.', category: `Vorschlag von ${own.name}`, color: base.color } : base;
+  };
   const memberName = id => (state.members.find(m => m.id === id) || {}).name || '?';
   const weeksOf = id => state.photos.filter(p => p.member === id).map(p => p.week);
   const serverNow = () => Date.now() + clockOffset;
@@ -167,6 +176,8 @@
     token = '';
     state = null;
     draft = null;
+    ideas = { on: null, list: [], picks: {} };
+    albumWho = 'alle';
     rendered = '';
     shownTab = '';
     thumbs.clear();
@@ -208,17 +219,25 @@
 
   // ---------- Daten ----------
   async function load(force) {
-    const next = await rpc('wb_state', { p_token: token });
+    const [next] = await Promise.all([rpc('wb_state', { p_token: token }), loadIdeas()]);
     clockOffset = Date.parse(next.now) - Date.now();
     if (draft && state && next.week !== state.week) draft = null;
     state = next;
-    const fingerprint = JSON.stringify([state.week, state.members, state.photos]);
+    const fingerprint = JSON.stringify([state.week, state.members, state.photos, ideas]);
     if (force || fingerprint !== rendered) {
       rendered = fingerprint;
       render();
     }
     if (state.full) warnVolume();
     shrinkOld().catch(() => {});   // läuft leise nebenher
+  }
+
+  async function loadIdeas() {
+    if (ideas.on === false) return;
+    try {
+      const r = await rpc('wb_ideas', { p_token: token });
+      ideas = { on: true, list: r.ideas, picks: r.picks };
+    } catch (e) { if (e.message === 'missing') ideas.on = false; }   // sonst zählt der letzte bekannte Stand
   }
 
   async function loadThumbs() {
@@ -487,7 +506,7 @@
     } else if (mine) {
       action = h('div', { class: 'checked' },
         h('p', { class: 'stamp' }, '✓ Aufgabe gecheckt'),
-        h('p', {}, 'Lieber ein anderes Foto? Bis Sonntag kannst du es austauschen.'),
+        h('p', {}, 'Lieber ein anderes Foto? Bis Sonntag kannst du es austauschen.' + (mine.hearts ? ' Herzen und Kommentare fangen dann neu an.' : '')),
         h('div', { class: 'row' }, fileButton('Neu aufnehmen', 'ghost', true), fileButton('Aus Galerie', 'ghost', false)));
     } else {
       action = h('div', { class: 'shoot' },
@@ -517,21 +536,130 @@
         state.members.map(m => h('li', { class: done.has(m.id) ? 'done' : '' },
           avatar(m.name), m.name, done.has(m.id) ? ' ✓' : null))),
       photos.length ? h('div', { class: 'grid' }, photos.map(card))
-        : h('p', { class: 'empty' }, 'Noch ist der Film leer. Mach den Anfang.')
+        : h('p', { class: 'empty' }, 'Noch ist der Film leer. Mach den Anfang.'),
+      viewIdeas()
     ];
+  }
+
+  // ---------- Eigene Aufgaben ----------
+  function viewIdeas() {
+    const leader = ideas.list[0] && ideas.list[0].votes >= 2 ? ideas.list[0].id : null;
+    return h('section', { class: 'ideas' },
+      h('h2', {}, 'Eure nächste Aufgabe', h('small', {}, ideas.on
+        ? 'Der Vorschlag mit den meisten Stimmen kommt am Montag dran, ab 2 Stimmen.'
+        : 'Du hast eine Idee für eine Foto-Aufgabe? Schick sie an eure Gruppe.')),
+      ideas.list.length ? h('ul', { class: 'idea-list' }, ideas.list.map(i => h('li', { class: i.id === leader ? 'lead' : '' },
+        h('div', {}, h('b', {}, i.title), i.hint ? h('span', {}, i.hint) : null,
+          h('small', {}, (i.id === leader ? 'Liegt vorn · ' : '') + 'von ' + (i.member === state.me ? 'dir' : memberName(i.member))),
+          i.member === state.me ? h('button', { class: 'comment-del', type: 'button', onclick: e => dropIdea(i, e.target) }, 'Löschen') : null),
+        h('button', { class: 'vote' + (i.voted ? ' on' : ''), type: 'button', 'aria-pressed': String(i.voted),
+          'aria-label': `Für „${i.title}“ stimmen, ${i.votes} ${i.votes === 1 ? 'Stimme' : 'Stimmen'}`,
+          onclick: async e => {
+            e.currentTarget.disabled = true;
+            try { await rpc('wb_idea_vote', { p_token: token, p_id: i.id }); } catch (err) { fail(err); }
+            load(true).catch(fail);
+          } }, h('b', {}, String(i.votes)), i.voted ? 'Gewählt' : 'Stimme')))) : null,
+      h('button', { class: 'btn wide-btn', type: 'button', onclick: openIdea }, 'Aufgabe vorschlagen'));
+  }
+  async function dropIdea(i, button) {
+    if (!button.dataset.armed) { button.dataset.armed = '1'; button.textContent = 'Wirklich löschen?'; setTimeout(() => { delete button.dataset.armed; button.textContent = 'Löschen'; }, 4000); return; }
+    try { await rpc('wb_idea_delete', { p_token: token, p_id: i.id }); await load(true); toast('Vorschlag gelöscht.'); } catch (e) { fail(e); }
+  }
+  function sheet(label, ...kids) {
+    closeViewer();
+    const box = h('div', { class: 'viewer sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': label }, kids);
+    document.body.append(box);
+    return box;
+  }
+  function openIdea() {
+    const title = h('input', { id: 'idea-title', maxlength: 40, autocomplete: 'off', placeholder: 'z. B. Spiegelung', required: true });
+    const hint = h('input', { id: 'idea-hint', maxlength: 100, autocomplete: 'off', placeholder: 'z. B. Zeig etwas doppelt, ohne es zu bewegen' });
+    const msg = h('p', { class: 'form-error', role: 'alert' });
+    const send = h('button', { class: 'btn primary', type: 'submit' }, ideas.on ? 'Vorschlagen' : 'An die Gruppe schicken');
+    sheet('Aufgabe vorschlagen', h('h2', {}, 'Aufgabe vorschlagen'),
+      h('form', { class: 'gate-form', onsubmit: async e => {
+        e.preventDefault();
+        const t = title.value.trim().replace(/\s+/g, ' ');
+        if (t.length < 3) { msg.textContent = ERRORS.idea_title; title.focus(); return; }
+        send.disabled = true;
+        try {
+          if (ideas.on) { await rpc('wb_idea_add', { p_token: token, p_title: t, p_hint: hint.value }); closeViewer(); await load(true); toast('Vorschlag ist drin. Deine Stimme zählt schon.'); }
+          else await shareIdea(`Mein Vorschlag fürs Wochenbild: „${t}“` + (hint.value.trim() ? `\n${hint.value.trim()}` : ''));
+        } catch (err) { msg.textContent = ERRORS[err.message] || 'Das hat nicht geklappt. Bitte noch einmal versuchen.'; }
+        send.disabled = false;
+      } }, h('label', { for: 'idea-title' }, 'Wie heißt die Aufgabe?'), title,
+        h('label', { for: 'idea-hint' }, 'Kurzer Hinweis (freiwillig)'), hint, msg, send),
+      h('button', { class: 'btn light', type: 'button', onclick: closeViewer }, 'Schließen'));
+    title.focus();
+  }
+  async function shareIdea(text) {
+    if (navigator.share) {
+      try { await navigator.share({ text }); closeViewer(); return; } catch (e) { if (e.name === 'AbortError') return; }
+    }
+    try { await navigator.clipboard.writeText(text); closeViewer(); toast('Vorschlag kopiert. Füg ihn in eure Gruppe ein.'); }
+    catch { toast('Kopieren ging nicht. Bitte noch einmal versuchen.'); }
+  }
+
+  // ---------- Jahres-Collage ----------
+  async function openCollage() {
+    const years = [...new Set(state.photos.map(p => WB.weekYear(state.first_week, p.week)))].sort((a, b) => b - a);
+    const hasMine = state.photos.some(p => p.member === state.me);
+    let year = years[0], who = hasMine ? 'ich' : 'alle', run = 0;
+    const canvas = h('canvas', { class: 'collage', role: 'img', 'aria-label': 'Vorschau der Collage' });
+    const info = h('p', { role: 'status' }, 'Collage wird gelegt …');
+    const share = h('button', { class: 'btn primary', type: 'button', disabled: true, onclick: () => canvas.toBlob(async blob => {
+      const file = new File([blob], `Wochenbild ${year}.jpg`, { type: 'image/jpeg' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }
+      }
+      const a = h('a', { href: URL.createObjectURL(blob), download: file.name }); document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    }, 'image/jpeg', .9) }, 'Bild teilen oder sichern');
+    const group = (opts, get, set) => h('div', { class: 'switch', style: `grid-template-columns:repeat(${opts.length},1fr)` }, opts.map(([v, l]) =>
+      h('button', { type: 'button', class: get() === v ? 'on' : '', 'aria-pressed': String(get() === v), onclick: e => {
+        set(v); [...e.currentTarget.parentElement.children].forEach(b => { const on = b === e.currentTarget; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }); paint().catch(fail);
+      } }, l)));
+    async function paint() {
+      const mine = ++run; share.disabled = true; info.textContent = 'Collage wird gelegt …';
+      const list = state.photos.filter(p => WB.weekYear(state.first_week, p.week) === year && (who === 'alle' || p.member === state.me)).reverse();
+      const need = list.map(p => p.id).filter(id => !thumbs.has(id));
+      for (let i = 0; i < need.length; i += 40) Object.entries((await rpc('wb_images', { p_token: token, p_ids: need.slice(i, i + 40), p_full: false })).images).forEach(([id, d]) => thumbs.set(id, d));
+      const images = (await Promise.all(list.map(async p => {
+        const img = new Image(); img.src = 'data:image/jpeg;base64,' + thumbs.get(p.id);
+        try { await img.decode(); return img; } catch { return null; }
+      }))).filter(Boolean);
+      if (mine !== run) return;
+      canvas.hidden = !images.length;
+      if (!images.length) { info.textContent = who === 'ich' ? 'In diesem Jahr hast du noch kein Foto gemacht.' : 'Für dieses Jahr gibt es noch keine Fotos.'; return; }
+      const weeks = new Set(list.map(p => p.week)).size, n = images.length;
+      WBCollage.draw(canvas, { title: who === 'ich' ? `Mein Jahr ${year}` : `Unser Jahr ${year}`, images, foot: 'Wochenbild, jede Woche ein Foto',
+        sub: `${n} ${n === 1 ? 'Foto' : 'Fotos'} aus ${weeks} ${weeks === 1 ? 'Woche' : 'Wochen'}` + (who === 'ich' ? ` von ${memberName(state.me)}` : '') });
+      info.textContent = `${n} ${n === 1 ? 'Foto' : 'Fotos'}, älteste zuerst`; share.disabled = false;
+    }
+    sheet('Jahres-Collage',
+      hasMine ? group([['ich', 'Meine Fotos'], ['alle', 'Alle Fotos']], () => who, v => { who = v; }) : null,
+      years.length > 1 ? group(years.slice(0, 4).map(y => [y, String(y)]), () => year, v => { year = v; }) : null,
+      canvas, info, h('div', { class: 'row' }, share, h('button', { class: 'btn light', type: 'button', onclick: closeViewer }, 'Schließen')));
+    await paint();
   }
 
   function viewAlbum() {
     const weeks = [];
     for (let w = state.week - 1; w >= 0; w--) weeks.push(w);
-    const withPhotos = weeks.filter(w => state.photos.some(p => p.week === w));
+    const fits = p => albumWho === 'alle' || p.member === state.me;
+    const withPhotos = weeks.filter(w => state.photos.some(p => p.week === w && fits(p)));
     return [
       h('h1', { class: 'page' }, 'Album'),
+      state.photos.length ? h('button', { class: 'collage-card', type: 'button', onclick: () => openCollage().catch(fail) },
+        h('span', { class: 'fan', 'aria-hidden': 'true' }, state.photos.slice(0, 3).map(p => h('img', { 'data-id': p.id, alt: '' }))),
+        h('span', {}, h('b', {}, 'Jahres-Collage'), 'Alle Fotos eines Jahres als ein Bild zum Teilen')) : null,
+      state.photos.some(p => p.week < state.week) ? h('div', { class: 'switch' }, [['alle', 'Alle'], ['ich', 'Nur meine']].map(([v, l]) =>
+        h('button', { type: 'button', class: albumWho === v ? 'on' : '', 'aria-pressed': String(albumWho === v), onclick: () => { albumWho = v; render(); } }, l))) : null,
       withPhotos.length ? withPhotos.map(w => h('section', { class: 'album-week' },
         h('h2', {}, challenge(w).title, h('small', {}, WB.weekRange(state.first_week, w)),
-          h('small', { class: 'anzahl' }, (n => `${n} ${n === 1 ? 'Foto' : 'Fotos'}`)(state.photos.filter(p => p.week === w).length))),
-        h('div', { class: 'grid' }, state.photos.filter(p => p.week === w).map(card))))
-        : h('p', { class: 'empty' }, 'Hier landen die Fotos vergangener Wochen. Ab Montag ist die erste Seite gefüllt.')
+          h('small', { class: 'anzahl' }, (n => `${n} ${n === 1 ? 'Foto' : 'Fotos'}`)(state.photos.filter(p => p.week === w && fits(p)).length))),
+        h('div', { class: 'grid' }, state.photos.filter(p => p.week === w && fits(p)).map(card))))
+        : h('p', { class: 'empty' }, albumWho === 'ich' ? 'Aus vergangenen Wochen ist noch kein Foto von dir dabei.' : 'Hier landen die Fotos vergangener Wochen. Ab Montag ist die erste Seite gefüllt.')
     ];
   }
 

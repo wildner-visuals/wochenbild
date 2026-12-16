@@ -307,3 +307,25 @@ body > [data-push-knopf] { display: none !important; }
 .cam-filters .foto-filter.on { background: var(--gold); color: #1d1600; }
 .cam-shutter { align-self: center; width: 78px; height: 78px; min-height: 0; padding: 0; border-radius: 50%; border: 5px solid var(--fg); background: var(--gold); box-shadow: 0 0 24px -6px var(--gold); }
 .cam-shutter:active { transform: scale(.92); }
+
+/* ---------- 17. Dezember 2026: eigene Aufgaben, Collage, Album-Filter ---------- */
+.wide-btn { width: 100%; }
+.idea-list { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 8px; }
+.idea-list li { display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 16px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); }
+.idea-list li.lead { border-color: var(--ok); }
+.idea-list li > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.idea-list b { font: 800 21px/1.15 var(--display); } .idea-list li > div > span { display: block; margin: 2px 0; }
+.idea-list small { color: var(--muted); font-size: 13px; }
+.vote { flex: none; min-width: 76px; min-height: 60px; display: grid; justify-items: center; align-content: center; border-radius: 14px; border: 1px solid var(--line); background: var(--raised); color: var(--fg); font-size: 13px; font-weight: 700; }
+.vote b { font-size: 24px; } .vote.on { background: var(--ok); border-color: var(--ok); color: #05261a; }
+.sheet { justify-content: flex-start; overflow-y: auto; } .sheet > * { width: 100%; max-width: 460px; margin-inline: auto; flex: none; }
+.sheet h2 { margin: 8px 0; font-size: 34px; } .sheet .switch { margin-bottom: 0; }
+.collage { flex: 0 1 auto !important; width: auto !important; max-width: 100% !important; max-height: 62vh; aspect-ratio: 4 / 5; border-radius: 8px; box-shadow: 0 18px 44px -14px #000; }
+.collage-card { display: flex; align-items: center; gap: 18px; width: 100%; min-height: 104px; padding: 14px 18px; margin-bottom: 16px; border-radius: 22px; border: 1px solid var(--line); background: linear-gradient(140deg, color-mix(in srgb, var(--tone) 46%, var(--surface)), var(--surface)); color: var(--fg); text-align: left; font-size: 14px; }
+.collage-card b { display: block; font: 800 25px/1.1 var(--display); margin-bottom: 3px; }
+.fan { position: relative; flex: none; width: 88px; height: 72px; }
+.fan img { position: absolute; inset: 4px auto auto 14px; width: 58px; height: 58px; object-fit: cover; border: 4px solid #f8f6f1; background: #cfd0d4; box-shadow: 0 4px 10px rgb(0 0 0 / .4); }
+.fan img:nth-child(1) { z-index: 3; } .fan img:nth-child(2) { rotate: -13deg; translate: -13px 3px; z-index: 2; } .fan img:nth-child(3) { rotate: 13deg; translate: 13px 3px; }
+body:has(.viewer) .hh-btn { display: none !important; }
+.idea-list li > div > b, .idea-list small { display: block; }
+.challenge { padding-top: 44px; }

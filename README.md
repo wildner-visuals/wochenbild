@@ -17,3 +17,6 @@ Jede Woche eine neue Foto-Challenge für eine kleine Runde. Montag bis Sonntag 2
 
 `python3 tools/dev_server.py` und `http://localhost:8765` öffnen (Gruppencode `testcode`).
 Der Testserver bildet die Datenbank nur nach.
+
+## Eigene Aufgaben (17.12.2026)
+`supabase/2026-12-17-eigene-aufgaben.sql` einmal im SQL-Editor des Projekts Wochenbild ausführen. Erst danach gibt es die Abstimmung. Bis dahin teilt die App einen Vorschlag als Text.

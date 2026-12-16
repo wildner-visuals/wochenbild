@@ -203,8 +203,65 @@ def wb_heart(p_token, p_id):
     return {'ok': True}
 
 
+ideas, picks = {}, {}  # id -> {...}; Woche -> None oder {'title','hint','name'}
+
+
+def votes_of(iid):
+    return len(ideas[iid]['votes'])
+
+
+def wb_ideas(p_token):
+    me = sessions.get(p_token)
+    if not me:
+        return err('session')
+    week = current_week()
+    order = sorted(ideas, key=lambda i: -votes_of(i))
+    if week not in picks:
+        picks[week] = None
+        if order and votes_of(order[0]) >= 2:
+            won = ideas.pop(order.pop(0))
+            picks[week] = {'title': won['title'], 'hint': won['hint'], 'name': members[won['member']]['name']}
+    return {'ideas': [{'id': i, 'member': ideas[i]['member'], 'title': ideas[i]['title'], 'hint': ideas[i]['hint'],
+                       'votes': votes_of(i), 'voted': me in ideas[i]['votes']} for i in order],
+            'picks': {str(w): p for w, p in picks.items() if p}}
+
+
+def wb_idea_add(p_token, p_title, p_hint):
+    me = sessions.get(p_token)
+    title = ' '.join((p_title or '').split())
+    if not me:
+        return err('session')
+    if not 3 <= len(title) <= 40:
+        return err('idea_title')
+    if sum(i['member'] == me for i in ideas.values()) >= 3:
+        return err('idea_limit')
+    iid = str(uuid.uuid4())
+    ideas[iid] = {'member': me, 'title': title, 'hint': ' '.join((p_hint or '').split())[:100], 'votes': {me}}
+    return {'id': iid}
+
+
+def wb_idea_vote(p_token, p_id):
+    me = sessions.get(p_token)
+    if not me:
+        return err('session')
+    if p_id in ideas:
+        ideas[p_id]['votes'] ^= {me}
+    return {'ok': True}
+
+
+def wb_idea_delete(p_token, p_id):
+    me = sessions.get(p_token)
+    if not me:
+        return err('session')
+    if p_id not in ideas or ideas[p_id]['member'] != me:
+        return err('not_yours')
+    del ideas[p_id]
+    return {'ok': True}
+
+
 RPC = {f.__name__: f for f in (wb_join, wb_login, wb_logout, wb_state, wb_images, wb_upload, wb_delete, wb_heart, wb_shrink,
-                               wb_comments, wb_comment, wb_comment_delete)}
+                               wb_comments, wb_comment, wb_comment_delete,
+                               wb_ideas, wb_idea_add, wb_idea_vote, wb_idea_delete)}
 
 
 class Handler(SimpleHTTPRequestHandler):

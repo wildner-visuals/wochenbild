@@ -1,10 +1,12 @@
 /* Neuigkeiten-Fenster nach einem Update. Bei jeder spürbaren Änderung NEWS_ID und NEWS ersetzen. */
 (() => {
   'use strict';
-  const NEWS_ID = '2026-12-16-kamera';
+  const NEWS_ID = '2026-12-17-collage';
   const TITLE = 'Neu im Wochenbild';
   const NEWS = [
-    ['Kamera mit Filter:', 'Beim Foto siehst du den Filter live im Bild und wählst ihn, bevor du auslöst. Unter Original, Juli, Natürlich, Warm, Kühl, Schwarz-Weiß oder Sepia.'],
+    ['Jahres-Collage:', 'Im Album legst du alle Fotos eines Jahres zu einem Bild zusammen, nur deine oder die der ganzen Runde. Teilen oder sichern mit einem Tipp.'],
+    ['Aufgabe vorschlagen:', 'Unter „Diese Woche“ kannst du eigene Foto-Aufgaben vorschlagen.'],
+    ['Album:', 'Mit „Nur meine“ siehst du deine eigenen Fotos am Stück.'],
   ];
   const KEY = 'wochenbild.news';   // je App eigen: alle Apps teilen sich dieselbe Adresse
   try { if (localStorage.getItem(KEY) === NEWS_ID) return; } catch (e) { return; }

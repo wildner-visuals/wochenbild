@@ -7,6 +7,6 @@
     if (e.touches.length > 1) e.preventDefault();
   }, { passive: false });
   const st = document.createElement('style');
-  st.textContent = 'html,body{touch-action:pan-x pan-y}input,select,textarea{font-size:16px}';
+  st.textContent = 'html,body{touch-action:pan-y}input,select,textarea{font-size:16px}';
   document.head.appendChild(st);
 })();

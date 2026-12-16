@@ -295,3 +295,15 @@ body > [data-push-knopf] { display: none !important; }
 .foto-filter img { width: 76px; height: 76px; object-fit: cover; border-radius: 12px; border: 2px solid var(--line); background: #000; }
 .foto-filter.on { color: var(--fg); }
 .foto-filter.on img { border-color: var(--gold); box-shadow: 0 0 16px -4px var(--gold); }
+
+/* ---------- Kamera mit Live-Filter (app.js openCamera) ---------- */
+.cam { position: fixed; inset: 0; z-index: 9000; background: #000; display: flex; flex-direction: column; gap: 12px; box-sizing: border-box;
+  padding: calc(12px + env(safe-area-inset-top)) 12px calc(18px + env(safe-area-inset-bottom)); }
+.cam-top { display: flex; justify-content: space-between; align-items: center; color: var(--fg); font-weight: 700; }
+.cam-canvas { flex: 1 1 auto; min-height: 0; width: 100%; object-fit: contain; border-radius: 14px; background: #111; }
+.cam-video { position: fixed; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.cam-filters { justify-content: center; flex-wrap: wrap; overflow: visible; }
+.cam-filters .foto-filter { flex: 0 0 auto; padding: 8px 14px; border-radius: 999px; background: var(--surface); color: var(--muted); font-size: 14px; }
+.cam-filters .foto-filter.on { background: var(--gold); color: #1d1600; }
+.cam-shutter { align-self: center; width: 78px; height: 78px; min-height: 0; padding: 0; border-radius: 50%; border: 5px solid var(--fg); background: var(--gold); box-shadow: 0 0 24px -6px var(--gold); }
+.cam-shutter:active { transform: scale(.92); }

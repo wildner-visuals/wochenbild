@@ -314,18 +314,94 @@
     render();
   }
 
+  // ---------- Kamera mit Live-Filter (eigene Ansicht; ohne Kamera-Zugriff bleibt die Dateiauswahl) ----------
+  let cam = null;
+  const camSupported = () => !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+  function camClick(e) { if (camSupported()) { e.preventDefault(); openCamera(); } }
+
+  async function openCamera() {
+    if (cam) return;
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: false,
+        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1920 } } });
+    } catch { toast('Kamera nicht erlaubt oder nicht verfügbar. Nimm ein Foto aus der Galerie.'); return; }
+    const video = h('video', { class: 'cam-video', playsinline: true, muted: true, autoplay: true });
+    video.srcObject = stream;
+    const canvas = h('canvas', { class: 'cam-canvas', 'aria-label': 'Live-Vorschau mit Filter' });
+    const buttons = FILTERS.map(f => h('button', { class: 'foto-filter', type: 'button', role: 'radio', 'aria-checked': 'false',
+      onclick: () => camFilter(f.id) }, h('span', {}, f.name)));
+    const overlay = h('div', { class: 'cam', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Kamera' },
+      video,
+      h('div', { class: 'cam-top' }, h('span', {}, 'Foto mit Filter'),
+        h('button', { class: 'btn ghost', type: 'button', onclick: closeCamera }, 'Abbrechen')),
+      canvas,
+      h('div', { class: 'foto-filters cam-filters', role: 'radiogroup', 'aria-label': 'Filter' }, buttons),
+      h('button', { class: 'cam-shutter', type: 'button', 'aria-label': 'Foto aufnehmen', onclick: camShoot }));
+    document.body.append(overlay);
+    cam = { stream, video, canvas, overlay, buttons, filter: 'none', timer: null };
+    camFilter('none');
+    try { await video.play(); } catch {}
+    camLoop();
+  }
+
+  function camFilter(id) {
+    if (!cam) return;
+    cam.filter = id;
+    cam.buttons.forEach((b, i) => { const on = FILTERS[i].id === id; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); });
+  }
+
+  // Live-Vorschau: Kamerabild klein holen, Filter drüberlegen (rund 12 Bilder je Sekunde)
+  function camLoop() {
+    if (!cam) return;
+    const v = cam.video;
+    if (v.readyState >= 2 && v.videoWidth) {
+      const w = 360, ht = Math.round(w * v.videoHeight / v.videoWidth);
+      if (cam.canvas.width !== w || cam.canvas.height !== ht) { cam.canvas.width = w; cam.canvas.height = ht; }
+      const ctx = cam.canvas.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(v, 0, 0, w, ht);
+      applyFilter(ctx, w, ht, cam.filter);
+    }
+    cam.timer = setTimeout(camLoop, 80);
+  }
+
+  // Volles Kamerabild aufnehmen; der gewählte Filter wird beim Verkleinern angewendet (wie in der Vorschau)
+  function camShoot() {
+    if (!cam || !cam.video.videoWidth) return;
+    const v = cam.video, filter = cam.filter;
+    const c = document.createElement('canvas');
+    c.width = v.videoWidth; c.height = v.videoHeight;
+    c.getContext('2d').drawImage(v, 0, 0);
+    closeCamera();
+    c.toBlob(blob => { if (blob) takeFile(blob, filter); }, 'image/jpeg', 0.92);
+  }
+
+  function closeCamera() {
+    if (!cam) return;
+    clearTimeout(cam.timer);
+    cam.stream.getTracks().forEach(t => t.stop());
+    cam.overlay.remove();
+    cam = null;
+  }
+  // Kamera nicht im Hintergrund laufen lassen
+  document.addEventListener('visibilitychange', () => { if (document.hidden) closeCamera(); });
+
   async function pick(ev) {
     const file = ev.target.files && ev.target.files[0];
     ev.target.value = '';
-    if (!file) return;
+    if (file) await takeFile(file, 'none');
+  }
+
+  // Ein Foto (Datei oder Kamera) in den Entwurf nehmen; filter ist der gerade gewählte Filter
+  async function takeFile(file, filter) {
     const url = URL.createObjectURL(file);
     try {
       const img = new Image();
       img.src = url;
       await img.decode();
-      const d = { img, url, week: state.week, caption: '', filter: 'none' };
+      const d = { img, url, week: state.week, caption: '', filter };
       d.strips = FILTERS.map(f => filtered(img, 150, f.id).toDataURL('image/jpeg', 0.7));
-      d.preview = previewOf(d, 'none');
+      d.preview = previewOf(d, filter);
       if (draft) URL.revokeObjectURL(draft.url);
       draft = d;
       render();
@@ -385,7 +461,7 @@
   }
 
   function fileButton(label, cls, capture) {
-    return h('label', { class: 'btn ' + cls }, label,
+    return h('label', { class: 'btn ' + cls, onclick: capture ? camClick : null }, label,
       h('input', { type: 'file', accept: 'image/*', capture: capture ? 'environment' : null, class: 'file', onchange: pick }));
   }
 
@@ -415,7 +491,7 @@
         h('div', { class: 'row' }, fileButton('Neu aufnehmen', 'ghost', true), fileButton('Aus Galerie', 'ghost', false)));
     } else {
       action = h('div', { class: 'shoot' },
-        h('label', { class: 'shot', style: 'grid-column:2' }, h('i'), 'Foto aufnehmen',
+        h('label', { class: 'shot', style: 'grid-column:2', onclick: camClick }, h('i'), 'Foto aufnehmen',
           h('input', { type: 'file', accept: 'image/*', capture: 'environment', class: 'file', onchange: pick })),
         h('label', { class: 'side' }, h('i', {}, icon('galerie')), 'Aus Galerie',
           h('input', { type: 'file', accept: 'image/*', class: 'file', onchange: pick })));

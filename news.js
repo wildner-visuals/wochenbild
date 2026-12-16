@@ -1,10 +1,10 @@
 /* Neuigkeiten-Fenster nach einem Update. Bei jeder spürbaren Änderung NEWS_ID und NEWS ersetzen. */
 (() => {
   'use strict';
-  const NEWS_ID = '2026-12-16-filter';
+  const NEWS_ID = '2026-12-16-kamera';
   const TITLE = 'Neu im Wochenbild';
   const NEWS = [
-    ['Sieben Filter am Foto:', 'Nach dem Aufnehmen wählst du unter Original, Juli, Natürlich, Warm, Kühl, Schwarz-Weiß oder Sepia. Die Vorschau zeigt die Wirkung, bevor du einreichst.'],
+    ['Kamera mit Filter:', 'Beim Foto siehst du den Filter live im Bild und wählst ihn, bevor du auslöst. Unter Original, Juli, Natürlich, Warm, Kühl, Schwarz-Weiß oder Sepia.'],
   ];
   const KEY = 'wochenbild.news';   // je App eigen: alle Apps teilen sich dieselbe Adresse
   try { if (localStorage.getItem(KEY) === NEWS_ID) return; } catch (e) { return; }

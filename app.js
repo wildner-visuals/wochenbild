@@ -236,56 +236,120 @@
     }
   }
 
+  // ---------- Filter (im Browser gerechnet, ohne Bibliothek; Safari kann ctx.filter nicht) ----------
+  // Juli = Julius' Farbprofil „Moody matt“: Farbe etwas zurück, Lichter leicht runter,
+  // Schatten petrol, Lichter golden. Schwarz bleibt schwarz.
+  const FILTERS = [
+    { id: 'none', name: 'Original' },
+    { id: 'juli', name: 'Juli' },
+    { id: 'natur', name: 'Natürlich' },
+    { id: 'warm', name: 'Warm' },
+    { id: 'kuehl', name: 'Kühl' },
+    { id: 'sw', name: 'Schwarz-Weiß' },
+    { id: 'sepia', name: 'Sepia' },
+  ];
+  const lumOf = (r, g, b) => 0.299 * r + 0.587 * g + 0.114 * b;
+  // Jede Funktion schreibt das Ergebnis nach o[0..2]; der Canvas klemmt auf 0–255.
+  const FILTER_FN = {
+    juli(r, g, b, o) {
+      const l = lumOf(r, g, b), k = 0.85;
+      r = l + (r - l) * k; g = l + (g - l) * k; b = l + (b - l) * k;
+      const s = Math.max(0, 1 - l / 120), w = Math.max(0, (l - 150) / 105);   // Schatten / Lichter
+      o[0] = r * 0.94 - 6 * s + 14 * w; o[1] = g * 0.94 + 4 * s + 8 * w; o[2] = b * 0.94 + 10 * s - 10 * w;
+    },
+    natur(r, g, b, o) {
+      const l = lumOf(r, g, b), k = 0.93;
+      o[0] = (l + (r - l) * k) * 0.97; o[1] = (l + (g - l) * k) * 0.97; o[2] = (l + (b - l) * k) * 0.97;
+    },
+    warm(r, g, b, o) { o[0] = r * 1.07 + 6; o[1] = g * 1.02; o[2] = b * 0.88; },
+    kuehl(r, g, b, o) { o[0] = r * 0.93; o[1] = g; o[2] = b * 1.08 + 4; },
+    sw(r, g, b, o) { const l = lumOf(r, g, b); o[0] = l; o[1] = l; o[2] = l; },
+    sepia(r, g, b, o) {
+      o[0] = 0.393 * r + 0.769 * g + 0.189 * b;
+      o[1] = 0.349 * r + 0.686 * g + 0.168 * b;
+      o[2] = 0.272 * r + 0.534 * g + 0.131 * b;
+    },
+  };
+  function applyFilter(ctx, w, ht, id) {
+    const fn = FILTER_FN[id];
+    if (!fn) return;
+    const im = ctx.getImageData(0, 0, w, ht), d = im.data, o = [0, 0, 0];
+    for (let i = 0; i < d.length; i += 4) {
+      fn(d[i], d[i + 1], d[i + 2], o);
+      d[i] = o[0]; d[i + 1] = o[1]; d[i + 2] = o[2];
+    }
+    ctx.putImageData(im, 0, 0);
+  }
+
   // ---------- Fotos vorbereiten (verkleinern entfernt auch Standortdaten) ----------
-  function scaled(img, max, quality) {
+  function filtered(img, max, id) {
     const f = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
     const c = document.createElement('canvas');
     c.width = Math.max(1, Math.round(img.naturalWidth * f));
     c.height = Math.max(1, Math.round(img.naturalHeight * f));
-    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-    return c.toDataURL('image/jpeg', quality).split(',')[1];
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0, c.width, c.height);
+    applyFilter(ctx, c.width, c.height, id);
+    return c;
+  }
+  const jpg = (img, max, q, id) => filtered(img, max, id).toDataURL('image/jpeg', q).split(',')[1];
+
+  async function prepare(img, id) {
+    let size = 1600, q = 0.82, image = jpg(img, size, q, id);
+    while (image.length > 1200000) { size -= 200; q -= 0.05; image = jpg(img, size, q, id); }
+    let t = 640, thumb = jpg(img, t, 0.72, id);
+    while (thumb.length > 190000) { t -= 80; thumb = jpg(img, t, 0.7, id); }
+    return { image, thumb };
   }
 
-  async function prepare(file) {
-    const url = URL.createObjectURL(file);
-    try {
-      const img = new Image();
-      img.src = url;
-      await img.decode();
-      let size = 1600, q = 0.82, image = scaled(img, size, q);
-      while (image.length > 1200000) { size -= 200; q -= 0.05; image = scaled(img, size, q); }
-      let t = 640, thumb = scaled(img, t, 0.72);
-      while (thumb.length > 190000) { t -= 80; thumb = scaled(img, t, 0.7); }
-      return { image, thumb };
-    } finally { URL.revokeObjectURL(url); }
+  // Entwurf: Originalbild bleibt im Speicher, gefärbt wird bei Bedarf (Vorschau klein, Upload groß)
+  function previewOf(d, id) { return filtered(d.img, 720, id).toDataURL('image/jpeg', 0.85); }
+  function dropDraft() {
+    if (draft && draft.url) URL.revokeObjectURL(draft.url);
+    draft = null;
+  }
+  function setFilter(id) {
+    draft.filter = id;
+    draft.preview = previewOf(draft, id);
+    render();
   }
 
   async function pick(ev) {
     const file = ev.target.files && ev.target.files[0];
     ev.target.value = '';
     if (!file) return;
+    const url = URL.createObjectURL(file);
     try {
-      draft = { ...(await prepare(file)), week: state.week, caption: '' };
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      const d = { img, url, week: state.week, caption: '', filter: 'none' };
+      d.strips = FILTERS.map(f => filtered(img, 150, f.id).toDataURL('image/jpeg', 0.7));
+      d.preview = previewOf(d, 'none');
+      if (draft) URL.revokeObjectURL(draft.url);
+      draft = d;
       render();
       document.querySelector('.draft').scrollIntoView({ behavior: 'smooth', block: 'center' });
-    } catch { toast('Diese Datei konnte nicht als Foto gelesen werden.'); }
+    } catch { URL.revokeObjectURL(url); toast('Diese Datei konnte nicht als Foto gelesen werden.'); }
   }
 
   async function submit(button) {
+    const d = draft;
     button.disabled = true;
     button.textContent = 'Wird hochgeladen …';
     try {
-      const r = await rpc('wb_upload', { p_token: token, p_week: draft.week, p_image: draft.image,
-        p_thumb: draft.thumb, p_caption: draft.caption });
-      thumbs.set(r.id, draft.thumb);
-      draft = null;
+      const { image, thumb } = await prepare(d.img, d.filter);
+      const r = await rpc('wb_upload', { p_token: token, p_week: d.week, p_image: image,
+        p_thumb: thumb, p_caption: d.caption });
+      thumbs.set(r.id, thumb);
+      dropDraft();
       await load(true);
       window.scrollTo({ top: 0, behavior: 'smooth' });
       celebrate();
       toast('Aufgabe gecheckt!');
     } catch (e) {
       fail(e);
-      if (e.message === 'week_over') { draft = null; load(true).catch(fail); return; }
+      if (e.message === 'week_over') { dropDraft(); load(true).catch(fail); return; }
       button.disabled = false;
       button.textContent = 'Foto einreichen';
     }
@@ -336,10 +400,14 @@
       const caption = h('input', { id: 'caption', maxlength: 140, placeholder: 'Kurzer Satz dazu (freiwillig)',
         'aria-label': 'Bildunterschrift', value: draft.caption, oninput: e => { draft.caption = e.target.value; } });
       action = h('div', { class: 'draft' },
-        h('img', { src: 'data:image/jpeg;base64,' + draft.image, alt: 'Vorschau deines Fotos' }),
+        h('img', { src: draft.preview, alt: 'Vorschau deines Fotos' }),
+        h('div', { class: 'foto-filters', role: 'radiogroup', 'aria-label': 'Filter für dein Foto' },
+          FILTERS.map((f, i) => h('button', { class: 'foto-filter' + (draft.filter === f.id ? ' on' : ''), type: 'button',
+            role: 'radio', 'aria-checked': String(draft.filter === f.id), onclick: () => setFilter(f.id) },
+            h('img', { src: draft.strips[i], alt: '' }), h('span', {}, f.name)))),
         caption,
         h('button', { class: 'primary', type: 'button', onclick: e => submit(e.target) }, 'Foto einreichen'),
-        h('button', { class: 'link', type: 'button', onclick: () => { draft = null; render(); } }, 'Verwerfen'));
+        h('button', { class: 'link', type: 'button', onclick: () => { dropDraft(); render(); } }, 'Verwerfen'));
     } else if (mine) {
       action = h('div', { class: 'checked' },
         h('p', { class: 'stamp' }, '✓ Aufgabe gecheckt'),
@@ -417,6 +485,7 @@
         h('small', {}, `Serie ${r.s.current} · ${r.s.total} ${r.s.total === 1 ? 'Foto' : 'Fotos'}`)))),
       h('div', { class: 'account' },
         h('p', {}, `Angemeldet als ${memberName(state.me)}`),
+        h('div', { id: 'push-slot' }),
         h('button', { class: 'btn ghost', type: 'button', onclick: shareLink }, 'Link zum Einladen kopieren'),
         h('button', { class: 'link', type: 'button', onclick: async () => {
           await rpc('wb_logout', { p_token: token }).catch(() => {});
@@ -519,6 +588,19 @@
       if (r.images[p.id]) img.src = 'data:image/jpeg;base64,' + r.images[p.id];
     } catch (e) { fail(e); }
   }
+
+  // ---------- Push-Knopf (push.js) ----------
+  // Schwebt nicht über Fotos und Leiste, sondern steht bei „Erfolge“ unter dem Konto.
+  let pushBtn = null;
+  function parkPush() {
+    const b = document.querySelector('[data-push-knopf]');
+    if (b) pushBtn = b;
+    if (!pushBtn) return;
+    if (!pushBtn.isConnected && !pushBtn.parentElement) { pushBtn = null; return; }  // von push.js entfernt
+    const slot = document.getElementById('push-slot');
+    if (slot && pushBtn.parentElement !== slot) slot.append(pushBtn);
+  }
+  new MutationObserver(parkPush).observe(document.body, { childList: true, subtree: true });
 
   // ---------- Start ----------
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeViewer(); });

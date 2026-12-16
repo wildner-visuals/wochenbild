@@ -1,12 +1,10 @@
 /* Neuigkeiten-Fenster nach einem Update. Bei jeder spürbaren Änderung NEWS_ID und NEWS ersetzen. */
 (() => {
   'use strict';
-  const NEWS_ID = '2026-12-09-bewegung';
+  const NEWS_ID = '2026-12-16-filter';
   const TITLE = 'Neu im Wochenbild';
   const NEWS = [
-    ['Herzen sofort:', 'Ein Tipp aufs Herz zählt direkt hoch und hüpft kurz, der Abgleich läuft im Hintergrund.'],
-    ['Weichere Wechsel:', 'Reiter gleiten herein, Abzeichen erscheinen nacheinander, Serien-Zahlen zählen hoch, die Großansicht blendet weich auf.'],
-    ['Sicherer löschen:', '„Wirklich löschen?“ setzt sich nach 4 Sekunden von selbst zurück, falls du es dir anders überlegst.'],
+    ['Sieben Filter am Foto:', 'Nach dem Aufnehmen wählst du unter Original, Juli, Natürlich, Warm, Kühl, Schwarz-Weiß oder Sepia. Die Vorschau zeigt die Wirkung, bevor du einreichst.'],
   ];
   const KEY = 'wochenbild.news';   // je App eigen: alle Apps teilen sich dieselbe Adresse
   try { if (localStorage.getItem(KEY) === NEWS_ID) return; } catch (e) { return; }

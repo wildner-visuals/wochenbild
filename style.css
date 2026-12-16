@@ -270,3 +270,28 @@ nav button:active { transform: scale(.94); }
 /* Hinweis gleitet herein */
 #toast:not([hidden]) { animation: wb-toast .26s cubic-bezier(.2,.8,.25,1); }
 @keyframes wb-toast { from { opacity: 0; transform: translateY(12px); } }
+
+/* ---------- Durchgang 2, 10.12.2026: gemeinsame Bausteine und Feinschliff ---------- */
+/* hilfe.js liest --text (sonst --ink = dunkle Papier-Tinte → dunkel auf dunkel) */
+:root { --text: var(--fg); --accent-ink: #1d1600; }
+/* „Kurz vorab“ und Push-Nachfrage (push.js, Kästen ohne Klasse): helle Schrift, goldener Knopf */
+body > div:not([id]):not([class]) { --ink: var(--fg); --accent: var(--gold); --accent-ink: #1d1600; }
+.hh-send, .hh-stars button[aria-pressed="true"] { color: #1d1600 !important; }
+/* Push-Knopf bei „Erfolge“ statt schwebend */
+body > [data-push-knopf] { display: none !important; }
+#push-slot:empty { display: none; }
+#push-slot [data-push-knopf] { position: static !important; width: 100%; min-height: 52px; border-radius: 999px !important;
+  background: var(--gold) !important; color: #1d1600 !important; box-shadow: 0 0 24px -8px var(--gold) !important; font: 700 16px var(--body) !important; }
+/* Leerer Film: Perforation oben und unten wie ein Filmstreifen */
+.empty { border: 0; border-radius: 10px; background:
+  radial-gradient(circle, var(--bg) 3.5px, transparent 4px) 0 7px / 18px 18px repeat-x,
+  radial-gradient(circle, var(--bg) 3.5px, transparent 4px) 0 calc(100% - 7px) / 18px 18px repeat-x,
+  linear-gradient(#14171f, #14171f); padding: 34px 18px; }
+.comment-list .empty { background: none; padding: 0; }
+
+/* ---------- Filter am Foto (app.js FILTERS) ---------- */
+.foto-filters { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 6px; -webkit-overflow-scrolling: touch; }
+.foto-filter { flex: 0 0 76px; display: grid; justify-items: center; gap: 5px; border: 0; padding: 0; min-height: 0; background: none; color: var(--muted); font: 600 12px/1.2 var(--body); }
+.foto-filter img { width: 76px; height: 76px; object-fit: cover; border-radius: 12px; border: 2px solid var(--line); background: #000; }
+.foto-filter.on { color: var(--fg); }
+.foto-filter.on img { border-color: var(--gold); box-shadow: 0 0 16px -4px var(--gold); }

@@ -113,7 +113,7 @@
   function tint(week) { document.body.className = `c${challenge(week).color}`; }
 
   function celebrate() {
-    const colors = ['#ff5d5d', '#ffd24a', '#52e0a0', '#6e9bff', '#ff79b8', '#fff'];
+    const colors = ['#ff5d5d', '#b4c2ff', '#52e0a0', '#6e9bff', '#a98bff', '#fff'];
     const box = h('div', { class: 'party', 'aria-hidden': 'true' });
     for (let i = 0; i < 60; i++) {
       const bit = h('i');
@@ -128,7 +128,7 @@
   // ---------- Anmeldung ----------
   function renderGate(mode = 'join') {
     $nav.hidden = true;
-    document.body.className = 'c0';
+    document.body.className = 'c3';
     const hashCode = new URLSearchParams(location.hash.slice(1)).get('code') || '';
     const code = h('input', { id: 'code', autocomplete: 'off', autocapitalize: 'none', required: true, value: read('wb_code') || hashCode });
     const name = h('input', { id: 'name', autocomplete: 'username', maxlength: 20, required: true });
@@ -464,18 +464,18 @@
       h('figcaption', {},
         h('span', { class: 'who' }, memberName(p.member), mine ? h('small', {}, ' (du)') : null),
         h('button', { class: 'heart' + (p.hearted ? ' on' : ''), type: 'button', 'aria-pressed': String(p.hearted),
-          'aria-label': 'Herz geben',
+          'aria-label': 'Stern geben',
           // Sofort umschalten (mit kleinem Hüpfer), dann mit dem Server abgleichen
           onclick: e => {
             const b = e.currentTarget; if (b.disabled) return;
             p.hearted = !p.hearted; p.hearts += p.hearted ? 1 : -1;
             b.className = 'heart pop' + (p.hearted ? ' on' : ''); b.setAttribute('aria-pressed', String(p.hearted));
-            b.textContent = (p.hearted ? '♥ ' : '♡ ') + p.hearts; b.disabled = true;
+            b.textContent = (p.hearted ? '★ ' : '☆ ') + p.hearts; b.disabled = true;
             if (p.hearted && navigator.vibrate) navigator.vibrate(10);
             rpc('wb_heart', { p_token: token, p_id: p.id }).then(() => load()).catch(err => { fail(err); load().catch(() => {}); })
               .finally(() => { b.disabled = false; });
           } },
-          (p.hearted ? '♥ ' : '♡ ') + p.hearts),
+          (p.hearted ? '★ ' : '☆ ') + p.hearts),
         p.caption ? h('span', { class: 'note' }, p.caption) : null));
   }
 
@@ -506,7 +506,7 @@
     } else if (mine) {
       action = h('div', { class: 'checked' },
         h('p', { class: 'stamp' }, '✓ Aufgabe gecheckt'),
-        h('p', {}, 'Lieber ein anderes Foto? Bis Sonntag kannst du es austauschen.' + (mine.hearts ? ' Herzen und Kommentare fangen dann neu an.' : '')),
+        h('p', {}, 'Lieber ein anderes Foto? Bis Sonntag kannst du es austauschen.' + (mine.hearts ? ' Sterne und Kommentare fangen dann neu an.' : '')),
         h('div', { class: 'row' }, fileButton('Neu aufnehmen', 'ghost', true), fileButton('Aus Galerie', 'ghost', false)));
     } else {
       action = h('div', { class: 'shoot' },
@@ -520,6 +520,7 @@
     const today = Math.min(6, Math.max(0, Math.floor(7 - (Date.parse(state.deadline) - serverNow()) / 86400000)));
     const count = state.members.filter(m => done.has(m.id)).length;
     return [
+      h('p', { class: 'brand' }, 'Wochenbild'),
       h('header', { class: 'challenge viewfinder' },
         h('p', { class: 'meta' }, h('span', {}, WB.weekRange(state.first_week, w)), h('span', {}, c.category)),
         h('h1', {}, c.title),
@@ -573,7 +574,7 @@
   }
   function openIdea() {
     const title = h('input', { id: 'idea-title', maxlength: 40, autocomplete: 'off', placeholder: 'z. B. Spiegelung', required: true });
-    const hint = h('input', { id: 'idea-hint', maxlength: 100, autocomplete: 'off', placeholder: 'z. B. Zeig etwas doppelt, ohne es zu bewegen' });
+    const hint = h('input', { id: 'idea-hint', maxlength: 100, autocomplete: 'off', placeholder: 'z. B. Zeig etwas doppelt' });
     const msg = h('p', { class: 'form-error', role: 'alert' });
     const send = h('button', { class: 'btn primary', type: 'submit' }, ideas.on ? 'Vorschlagen' : 'An die Gruppe schicken');
     sheet('Aufgabe vorschlagen', h('h2', {}, 'Aufgabe vorschlagen'),

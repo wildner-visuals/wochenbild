@@ -2,14 +2,14 @@
    Sucher-Ecken um die Aufgabe, Fotos als Papierabzüge, Auslöser als Hauptknopf. */
 :root {
   --bg: #0d0f14; --surface: #181b23; --raised: #222632; --fg: #f1f2f6; --muted: #a4aabd; --line: #2f3443;
-  --ok: #52e0a0; --gold: #f2bd3b; --danger: #ff8a80; --paper: #f4f2ee; --ink: #14161c; --tone: #cf2a2a;
+  --ok: #52e0a0; --glanz: #b4c2ff; --warn: #f2bd3b; --danger: #ff8a80; --paper: #f4f2ee; --ink: #14161c; --tone: #7a40cc;
   --display: "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
   --body: "Avenir Next", -apple-system, system-ui, sans-serif;
   color-scheme: dark;
 }
 /* Kategorienfarben */
-.c0 { --tone: #cf2a2a; } .c1 { --tone: #2f55e0; } .c2 { --tone: #b85f06; } .c3 { --tone: #7a40cc; }
-.c4 { --tone: #0f8a59; } .c5 { --tone: #c42a6c; } .c6 { --tone: #0a7e9c; } .c7 { --tone: #4a5180; }
+.c0 { --tone: #cf2a2a; } .c1 { --tone: #2f55e0; } .c2 { --tone: #8f4536; } .c3 { --tone: #7a40cc; }
+.c4 { --tone: #0f8a59; } .c5 { --tone: #8a3480; } .c6 { --tone: #0a7e9c; } .c7 { --tone: #4a5180; }
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -130,15 +130,15 @@ input:not([type=file]) {
 .who { font: 700 18px var(--display); overflow-wrap: anywhere; min-width: 0; }
 .who small { font-weight: 500; }
 .heart { border: 0; background: none; color: var(--ink); min-height: 40px; min-width: 44px; font-weight: 700; padding: 0 2px; }
-.heart.on { color: #d62b2b; }
+.heart.on { color: #4a3fb0; }
 .heart:active { transform: scale(1.25); }
 .note { flex-basis: 100%; font-size: 14px; overflow-wrap: anywhere; padding-bottom: 4px; }
 
-.hero-stat { text-align: center; padding: 22px 16px; border-radius: 22px; background: linear-gradient(160deg, #2b2415, var(--surface)); border: 1px solid #4a3c1a; }
-.hero-stat b { display: block; font: 800 96px/.95 var(--display); color: var(--gold); text-shadow: 0 0 34px rgb(242 189 59 / .45); font-variant-numeric: tabular-nums; }
+.hero-stat { text-align: center; padding: 22px 16px; border-radius: 22px; background: linear-gradient(160deg, #252b4d, var(--surface)); border: 1px solid #3c4570; }
+.hero-stat b { display: block; font: 800 96px/.95 var(--display); color: var(--glanz); text-shadow: 0 0 34px rgb(180 194 255 / .35); font-variant-numeric: tabular-nums; }
 .hero-stat span { font-weight: 700; }
 .bar { height: 10px; border-radius: 5px; background: var(--raised); overflow: hidden; margin: 16px 0 8px; }
-.bar i { display: block; height: 100%; border-radius: 5px; background: var(--gold); }
+.bar i { display: block; height: 100%; border-radius: 5px; background: var(--glanz); }
 .hero-stat p { margin: 0; color: var(--muted); font-size: 14px; }
 .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 10px; }
 .stats div { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 12px 6px; text-align: center; }
@@ -148,8 +148,8 @@ input:not([type=file]) {
 .badges li { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 14px 6px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); color: var(--muted); }
 .badges b { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; border: 2px dashed currentColor; font: 800 24px var(--display); }
 .badges span { font-weight: 700; font-size: 13px; line-height: 1.2; }
-.badges li.got { border-color: #6b551d; color: var(--fg); }
-.badges li.got b { border: 3px solid #ffe19a; background: radial-gradient(circle at 35% 30%, #ffe7a8, var(--gold) 55%, #a9780f); color: #2a1d00; box-shadow: 0 0 22px -4px var(--gold); }
+.badges li.got { border-color: #4b5688; color: var(--fg); }
+.badges li.got b { border: 3px solid #e6ebff; background: radial-gradient(circle at 35% 30%, #f4f6ff, var(--glanz) 55%, #6f80cf); color: #10142a; box-shadow: 0 0 22px -4px var(--glanz); }
 .ranking { padding: 0; list-style: none; margin: 0; display: grid; gap: 8px; }
 .ranking li { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; padding: 10px 14px 10px 10px; border-radius: 16px; background: var(--surface); font-variant-numeric: tabular-nums; }
 .ranking .name { font-weight: 700; flex: 1; min-width: 0; overflow-wrap: anywhere; }
@@ -225,10 +225,10 @@ nav button.on { background: var(--raised); color: var(--fg); }
 
 /* Hinweis „Cloud-Volumen“ */
 .alarm { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 20px; background: rgb(5 6 9 / .78); }
-.alarm > div { max-width: 340px; width: 100%; padding: 24px 22px; border-radius: 22px; text-align: center; background: var(--surface); border: 2px solid var(--gold); box-shadow: 0 0 40px -10px var(--gold); }
+.alarm > div { max-width: 340px; width: 100%; padding: 24px 22px; border-radius: 22px; text-align: center; background: var(--surface); border: 2px solid var(--warn); box-shadow: 0 0 40px -10px var(--warn); }
 .alarm h2 { margin: 6px 0 12px; }
 .alarm-icon { font-size: 42px; margin: 0; }
-.ticket { font: 800 22px var(--display); color: var(--gold); border: 2px dashed var(--gold); border-radius: 10px; padding: 10px; margin: 12px 0 18px; }
+.ticket { font: 800 22px var(--display); color: var(--warn); border: 2px dashed var(--warn); border-radius: 10px; padding: 10px; margin: 12px 0 18px; }
 .alarm .btn { width: 100%; }
 
 /* Feinschliff: sichtbarer Fokus für Tastatur, ruhige Bewegung bei reduzierter Bewegung */
@@ -249,7 +249,7 @@ nav button.on { background: var(--raised); color: var(--fg); }
 @keyframes wb-badge { from { opacity: 0; transform: scale(.85); } }
 .view:not(.still) .bar i { animation: wb-grow .8s cubic-bezier(.2,.8,.25,1) .2s both; transform-origin: left; }
 @keyframes wb-grow { from { transform: scaleX(0); } }
-/* Herz hüpft */
+/* Stern hüpft */
 .heart { transition: transform .14s ease-out, color .2s; }
 .heart.pop { animation: wb-heart .4s cubic-bezier(.3,1.6,.5,1); }
 @keyframes wb-heart { 40% { transform: scale(1.35); } }
@@ -273,15 +273,15 @@ nav button:active { transform: scale(.94); }
 
 /* ---------- Durchgang 2, 10.12.2026: gemeinsame Bausteine und Feinschliff ---------- */
 /* hilfe.js liest --text (sonst --ink = dunkle Papier-Tinte → dunkel auf dunkel) */
-:root { --text: var(--fg); --accent-ink: #1d1600; }
-/* „Kurz vorab“ und Push-Nachfrage (push.js, Kästen ohne Klasse): helle Schrift, goldener Knopf */
-body > div:not([id]):not([class]) { --ink: var(--fg); --accent: var(--gold); --accent-ink: #1d1600; }
-.hh-send, .hh-stars button[aria-pressed="true"] { color: #1d1600 !important; }
+:root { --text: var(--fg); --accent-ink: #10142a; }
+/* „Kurz vorab“ und Push-Nachfrage (push.js, Kästen ohne Klasse): helle Schrift, silberblauer Knopf */
+body > div:not([id]):not([class]) { --ink: var(--fg); --accent: var(--glanz); --accent-ink: #10142a; }
+.hh-send, .hh-stars button[aria-pressed="true"] { color: #10142a !important; }
 /* Push-Knopf bei „Erfolge“ statt schwebend */
 body > [data-push-knopf] { display: none !important; }
 #push-slot:empty { display: none; }
 #push-slot [data-push-knopf] { position: static !important; width: 100%; min-height: 52px; border-radius: 999px !important;
-  background: var(--gold) !important; color: #1d1600 !important; box-shadow: 0 0 24px -8px var(--gold) !important; font: 700 16px var(--body) !important; }
+  background: var(--glanz) !important; color: #10142a !important; box-shadow: 0 0 24px -8px var(--glanz) !important; font: 700 16px var(--body) !important; }
 /* Leerer Film: Perforation oben und unten wie ein Filmstreifen */
 .empty { border: 0; border-radius: 10px; background:
   radial-gradient(circle, var(--bg) 3.5px, transparent 4px) 0 7px / 18px 18px repeat-x,
@@ -294,7 +294,7 @@ body > [data-push-knopf] { display: none !important; }
 .foto-filter { flex: 0 0 76px; display: grid; justify-items: center; gap: 5px; border: 0; padding: 0; min-height: 0; background: none; color: var(--muted); font: 600 12px/1.2 var(--body); }
 .foto-filter img { width: 76px; height: 76px; object-fit: cover; border-radius: 12px; border: 2px solid var(--line); background: #000; }
 .foto-filter.on { color: var(--fg); }
-.foto-filter.on img { border-color: var(--gold); box-shadow: 0 0 16px -4px var(--gold); }
+.foto-filter.on img { border-color: var(--glanz); box-shadow: 0 0 16px -4px var(--glanz); }
 
 /* ---------- Kamera mit Live-Filter (app.js openCamera) ---------- */
 .cam { position: fixed; inset: 0; z-index: 9000; background: #000; display: flex; flex-direction: column; gap: 12px; box-sizing: border-box;
@@ -304,8 +304,8 @@ body > [data-push-knopf] { display: none !important; }
 .cam-video { position: fixed; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .cam-filters { justify-content: center; flex-wrap: wrap; overflow: visible; }
 .cam-filters .foto-filter { flex: 0 0 auto; padding: 8px 14px; border-radius: 999px; background: var(--surface); color: var(--muted); font-size: 14px; }
-.cam-filters .foto-filter.on { background: var(--gold); color: #1d1600; }
-.cam-shutter { align-self: center; width: 78px; height: 78px; min-height: 0; padding: 0; border-radius: 50%; border: 5px solid var(--fg); background: var(--gold); box-shadow: 0 0 24px -6px var(--gold); }
+.cam-filters .foto-filter.on { background: var(--glanz); color: #10142a; }
+.cam-shutter { align-self: center; width: 78px; height: 78px; min-height: 0; padding: 0; border-radius: 50%; border: 5px solid var(--fg); background: var(--glanz); box-shadow: 0 0 24px -6px var(--glanz); }
 .cam-shutter:active { transform: scale(.92); }
 
 /* ---------- 17. Dezember 2026: eigene Aufgaben, Collage, Album-Filter ---------- */
@@ -329,3 +329,15 @@ body > [data-push-knopf] { display: none !important; }
 body:has(.viewer) .hh-btn { display: none !important; }
 .idea-list li > div > b, .idea-list small { display: block; }
 .challenge { padding-top: 44px; }
+
+/* ---------- Optik-Runde 2, 17. Dezember 2026 ---------- */
+/* Kopfzeile neben dem Support-Knopf, damit er die Aufgabe nicht mehr verdeckt */
+.gate-hero { margin-top: 44px; }
+.brand { margin: 0 0 14px; min-height: 30px; display: flex; align-items: center; font: 800 24px/1 var(--display); }
+/* Zwei Hochformate rutschen nebeneinander, ein einzelnes steht in der Mitte statt links mit Loch */
+.grid { grid-auto-flow: dense; }
+.print.tall:nth-last-child(1 of .tall):nth-child(odd of .tall) { grid-column: 1 / -1; width: min(62%, 300px); justify-self: center; }
+/* Fenster deckend: vorher schien die Seite durch die Schrift */
+.viewer { background: #08090d; }
+.viewer.sheet { background: radial-gradient(120% 40% at 50% -8%, color-mix(in srgb, var(--tone) 34%, transparent), transparent 70%), var(--bg); }
+.viewer .btn.light { border-color: var(--line); background: var(--surface); }

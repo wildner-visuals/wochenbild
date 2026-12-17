@@ -4,7 +4,7 @@ Jede Woche eine neue Foto-Challenge für eine kleine Runde. Montag bis Sonntag 2
 
 - 200 Aufgaben, alle in der eigenen Wohnung lösbar
 - Mitmachen mit Gruppencode, Wunschname und 4-stelliger PIN
-- Foto aufnehmen oder aus der Galerie, alle sehen alles, Herzen, Album
+- Foto aufnehmen oder aus der Galerie, alle sehen alles, Sterne, Album
 - Serien und Abzeichen bis 100 Wochen
 
 ## Einrichten

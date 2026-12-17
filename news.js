@@ -1,9 +1,10 @@
 /* Neuigkeiten-Fenster nach einem Update. Bei jeder spürbaren Änderung NEWS_ID und NEWS ersetzen. */
 (() => {
   'use strict';
-  const NEWS_ID = '2026-12-17-optik-2';
+  const NEWS_ID = '2026-12-18-tipp';
   const TITLE = 'Neu im Wochenbild';
   const NEWS = [
+    ['Fototipp:', 'Unter der Aufgabe zeigt ein Tipp einen kurzen Trick für dein Bild.'],
     ['Sterne statt Herzen:', 'Gefällt dir ein Foto, gib ihm einen Stern. Alles, was ihr schon vergeben habt, zählt weiter.'],
     ['Ruhigere Farben:', 'Serie und Abzeichen glänzen silberblau statt gelb, dazu ein neues App-Symbol.'],
   ];

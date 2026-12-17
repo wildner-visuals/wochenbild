@@ -525,6 +525,7 @@
         h('p', { class: 'meta' }, h('span', {}, WB.weekRange(state.first_week, w)), h('span', {}, c.category)),
         h('h1', {}, c.title),
         h('p', { class: 'hint' }, c.hint),
+        h('button', { class: 'link', type: 'button', onclick: fototipp }, '💡 Fototipp'),
         h('ol', { class: 'days', 'aria-label': 'Wochentage' }, ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map((d, i) =>
           h('li', { class: i < today ? 'past' : i === today ? 'today' : null }, d))),
         h('p', { class: 'meta' },
@@ -540,6 +541,15 @@
         : h('p', { class: 'empty' }, 'Noch ist der Film leer. Mach den Anfang.'),
       viewIdeas()
     ];
+  }
+
+  const FOTOTIPPS = ['Geh einen Schritt näher ran.', 'Such das Licht von der Seite.', 'Geh in die Knie und fotografiere von unten.', 'Lass viel Platz um dein Motiv.',
+    'Such eine Linie, die zum Motiv führt.', 'Warte auf den Moment, nicht auf die Pose.', 'Räum den Hintergrund auf oder wechsle den Standpunkt.', 'Nutze eine Spiegelung.', 'Probier Hochformat und Querformat.', 'Fotografiere durch etwas hindurch.'];
+  let letzterTipp = '';
+  function fototipp() {
+    const andere = FOTOTIPPS.filter(t => t !== letzterTipp);
+    letzterTipp = andere[Math.floor(Math.random() * andere.length)];
+    toast(letzterTipp);
   }
 
   // ---------- Eigene Aufgaben ----------

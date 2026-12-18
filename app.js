@@ -519,6 +519,11 @@
     const s = WB.streaks(weeksOf(state.me), w);
     const today = Math.min(6, Math.max(0, Math.floor(7 - (Date.parse(state.deadline) - serverNow()) / 86400000)));
     const count = state.members.filter(m => done.has(m.id)).length;
+    // Hinweise, wenn das eigene Foto fehlt: letzte 2 Stunden und laufende Serie
+    const restMs = Date.parse(state.deadline) - serverNow();
+    const hinweise = [];
+    if (!mine && restMs > 0 && restMs < 2 * 3600e3) hinweise.push(h('p', { class: 'hint', role: 'status' }, 'Noch unter 2 Stunden bis Sonntag, 23:59 Uhr. Dein Foto fehlt noch.'));
+    if (!mine && s.current > 0 && restMs > 0) hinweise.push(h('p', { class: 'hint' }, `Deine Serie von ${s.current} ${s.current === 1 ? 'Woche' : 'Wochen'} hängt an diesem Foto.`));
     return [
       h('p', { class: 'brand' }, 'Wochenbild'),
       h('header', { class: 'challenge viewfinder' },
@@ -531,6 +536,7 @@
         h('p', { class: 'meta' },
           h('span', { id: 'countdown' }, WB.remaining(Date.parse(state.deadline) - serverNow())),
           h('span', {}, s.current ? `Serie: ${s.current} ${s.current === 1 ? 'Woche' : 'Wochen'}` : 'Starte deine Serie'))),
+      ...hinweise,
       action,
       h('div', { class: 'progressline' }, h('h2', {}, 'Abzüge dieser Woche'),
         h('span', {}, `${count} von ${state.members.length} gecheckt`)),

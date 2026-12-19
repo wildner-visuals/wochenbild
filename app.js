@@ -218,11 +218,21 @@
   }
 
   // ---------- Daten ----------
+  // Kurze Zusammenfassung für die Heute-Karte in Jarvis: nur Aufgabe und Zahl, keine Fotos, nichts Geheimes
+  function saveSummary() {
+    try {
+      const fertig = state.members.filter(m => state.photos.some(p => p.week === state.week && p.member === m.id)).length;
+      const neu = JSON.stringify({ titel: challenge(state.week).title, woche: state.week, fertig, von: state.members.length });
+      if (localStorage.getItem('wochenbild.zusammen.v1') !== neu) localStorage.setItem('wochenbild.zusammen.v1', neu);
+    } catch (e) { /* ohne Speicher: nichts */ }
+  }
+
   async function load(force) {
     const [next] = await Promise.all([rpc('wb_state', { p_token: token }), loadIdeas()]);
     clockOffset = Date.parse(next.now) - Date.now();
     if (draft && state && next.week !== state.week) draft = null;
     state = next;
+    saveSummary();
     const fingerprint = JSON.stringify([state.week, state.members, state.photos, ideas]);
     if (force || fingerprint !== rendered) {
       rendered = fingerprint;

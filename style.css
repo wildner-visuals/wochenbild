@@ -341,3 +341,13 @@ body:has(.viewer) .hh-btn { display: none !important; }
 .viewer { background: #08090d; }
 .viewer.sheet { background: radial-gradient(120% 40% at 50% -8%, color-mix(in srgb, var(--tone) 34%, transparent), transparent 70%), var(--bg); }
 .viewer .btn.light { border-color: var(--line); background: var(--surface); }
+
+/* ---------- Feinschliff 21.12. ---------- */
+h1, h2, h3 { text-wrap: balance; }
+p, li { text-wrap: pretty; }
+button, summary, [role="button"] { -webkit-tap-highlight-color: transparent; }
+button { transition: scale .1s ease-out, filter .15s ease-out; }
+button:active:not(:disabled) { scale: .97; }
+:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+@media (hover: hover) { button:hover:not(:disabled) { filter: brightness(1.07); } }
+@media (prefers-reduced-motion: reduce) { button { transition: none; } }

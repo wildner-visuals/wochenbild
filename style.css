@@ -342,6 +342,15 @@ body:has(.viewer) .hh-btn { display: none !important; }
 .viewer.sheet { background: radial-gradient(120% 40% at 50% -8%, color-mix(in srgb, var(--tone) 34%, transparent), transparent 70%), var(--bg); }
 .viewer .btn.light { border-color: var(--line); background: var(--surface); }
 
+/* 22.12. */
+.erinnern { margin-bottom: 16px; }
+.comment-del { min-width: 44px; }
+/* Großansicht: drei Knöpfe in einer Reihe, notfalls scrollbar statt abgeschnitten */
+.viewer:not(.sheet) { justify-content: safe center; overflow-y: auto; }
+.viewer:not(.sheet) img { flex: 0 1 auto; min-height: 180px; }
+.viewer:not(.sheet) > :not(img) { flex-shrink: 0; }
+.viewer:not(.sheet) .row > * { flex: 1 1 82px; padding-inline: 8px; }
+
 /* ---------- Feinschliff 21.12. ---------- */
 h1, h2, h3 { text-wrap: balance; }
 p, li { text-wrap: pretty; }

@@ -228,9 +228,11 @@
   }
 
   async function load(force) {
+    const mitToken = token;
     const [next] = await Promise.all([rpc('wb_state', { p_token: token }), loadIdeas()]);
+    if (token !== mitToken) return;   // inzwischen abgemeldet: alte Antwort nicht mehr zeigen
     clockOffset = Date.parse(next.now) - Date.now();
-    if (draft && state && next.week !== state.week) draft = null;
+    if (draft && state && next.week !== state.week) { dropDraft(); toast('Neue Woche, neue Aufgabe. Dein Entwurf wurde verworfen.'); }
     state = next;
     saveSummary();
     const fingerprint = JSON.stringify([state.week, state.members, state.photos, ideas]);
@@ -348,13 +350,16 @@
   const camSupported = () => !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
   function camClick(e) { if (camSupported()) { e.preventDefault(); openCamera(); } }
 
+  let camStartet = false;
   async function openCamera() {
-    if (cam) return;
+    if (cam || camStartet) return;
+    camStartet = true;
     let stream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: false,
         video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1920 } } });
     } catch { toast('Kamera nicht erlaubt oder nicht verfügbar. Nimm ein Foto aus der Galerie.'); return; }
+    finally { camStartet = false; }
     const video = h('video', { class: 'cam-video', playsinline: true, muted: true, autoplay: true });
     video.srcObject = stream;
     const canvas = h('canvas', { class: 'cam-canvas', 'aria-label': 'Live-Vorschau mit Filter' });
@@ -553,10 +558,22 @@
       h('ul', { class: 'crew', 'aria-label': 'Wer hat die Aufgabe gelöst' },
         state.members.map(m => h('li', { class: done.has(m.id) ? 'done' : '' },
           avatar(m.name), m.name, done.has(m.id) ? ' ✓' : null))),
+      mine && count < state.members.length
+        ? h('button', { class: 'btn ghost wide-btn erinnern', type: 'button', onclick: () => remind(state.members.filter(m => !done.has(m.id)).map(m => m.name), c.title) }, 'Die anderen erinnern') : null,
       photos.length ? h('div', { class: 'grid' }, photos.map(card))
         : h('p', { class: 'empty' }, 'Noch ist der Film leer. Mach den Anfang.'),
       viewIdeas()
     ];
+  }
+
+  // Nur Text zum Selbstverschicken, die App sendet nichts von allein
+  async function remind(namen, titel) {
+    const text = `Wochenbild „${titel}“: Es fehlt noch ${namen.join(', ')}. Bis Sonntag, 23:59 Uhr!\n${location.origin + location.pathname}`;
+    if (navigator.share) {
+      try { await navigator.share({ text }); return; } catch (e) { if (e.name === 'AbortError') return; }
+    }
+    try { await navigator.clipboard.writeText(text); toast('Erinnerung kopiert. Füg sie in eure Gruppe ein.'); }
+    catch { toast('Kopieren ging nicht. Bitte noch einmal versuchen.'); }
   }
 
   const FOTOTIPPS = ['Geh einen Schritt näher ran.', 'Such das Licht von der Seite.', 'Geh in die Knie und fotografiere von unten.', 'Lass viel Platz um dein Motiv.',
@@ -718,7 +735,9 @@
         h('p', {}, `Angemeldet als ${memberName(state.me)}`),
         h('div', { id: 'push-slot' }),
         h('button', { class: 'btn ghost', type: 'button', onclick: shareLink }, 'Link zum Einladen kopieren'),
-        h('button', { class: 'link', type: 'button', onclick: async () => {
+        h('button', { class: 'link', type: 'button', onclick: async e => {
+          const b = e.currentTarget;
+          if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Wirklich abmelden? Dafür brauchst du wieder Code und PIN.'; setTimeout(() => { delete b.dataset.armed; b.textContent = 'Abmelden'; }, 4000); return; }
           await rpc('wb_logout', { p_token: token }).catch(() => {});
           signOut();
         } }, 'Abmelden'))
@@ -779,6 +798,7 @@
         toast('Foto gelöscht.');
       } catch (err) { fail(err); }
     } }, 'Foto löschen') : null;
+    const save = p.member === state.me ? h('button', { class: 'btn light', type: 'button', disabled: true, onclick: () => savePhoto(img.src, p) }, 'Foto sichern') : null;
     // Kommentare: eigene lassen sich löschen (erst Nachfrage, dann weg).
     const list = h('div', { class: 'comment-list' }, h('p', { class: 'empty' }, 'Lade Kommentare …'));
     const input = h('input', { type: 'text', maxlength: '140', placeholder: 'Kommentar schreiben …', 'aria-label': 'Kommentar schreiben', autocomplete: 'off' });
@@ -811,13 +831,25 @@
       h('p', {}, h('b', {}, memberName(p.member)), ' · ', challenge(p.week).title, p.caption ? ` · ${p.caption}` : ''),
       h('section', { class: 'comments-box', 'aria-label': 'Kommentare' }, list,
         h('form', { class: 'comment-form', onsubmit: sendComment }, input, send)),
-      h('div', { class: 'row' }, del, h('button', { class: 'btn light', type: 'button', onclick: closeViewer }, 'Schließen')));
+      h('div', { class: 'row' }, save, del, h('button', { class: 'btn light', type: 'button', onclick: closeViewer }, 'Schließen')));
     document.body.append(box);
     loadComments().catch(fail);
     try {
       const r = await rpc('wb_images', { p_token: token, p_ids: [p.id], p_full: true });
-      if (r.images[p.id]) img.src = 'data:image/jpeg;base64,' + r.images[p.id];
+      if (r.images[p.id]) { img.src = 'data:image/jpeg;base64,' + r.images[p.id]; if (save) save.disabled = false; }
     } catch (e) { fail(e); }
+  }
+
+  // Volles Bild ins eigene Fotoalbum (Teilen-Menü) oder als Download
+  async function savePhoto(src, p) {
+    const bytes = Uint8Array.from(atob(src.split(',')[1]), x => x.charCodeAt(0));
+    const file = new File([bytes], `Wochenbild ${challenge(p.week).title.replace(/[\\/:*?"<>|]/g, ' ')}.jpg`, { type: 'image/jpeg' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }
+    }
+    const a = h('a', { href: URL.createObjectURL(file), download: file.name });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
 
   // ---------- Push-Knopf (push.js) ----------

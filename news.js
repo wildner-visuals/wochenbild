@@ -1,14 +1,12 @@
 /* Neuigkeiten-Fenster nach einem Update. Bei jeder spürbaren Änderung NEWS_ID und NEWS ersetzen. */
 (() => {
   'use strict';
-  const NEWS_ID = '2026-12-18-erinnerung-fein';
+  const NEWS_ID = '2026-12-22-sichern';
   const TITLE = 'Neu im Wochenbild';
   const NEWS = [
-    ['Feinschliff:', 'Knöpfe reagieren beim Antippen, Überschriften brechen sauberer um und alles ist mit der Tastatur besser zu sehen.'],
-    ['Erinnerung:', 'Fehlt dein Foto, zeigt die Woche in den letzten 2 Stunden einen Hinweis, und bei laufender Serie auch die Serie.'],
-    ['Fototipp:', 'Unter der Aufgabe zeigt ein Tipp einen kurzen Trick für dein Bild.'],
-    ['Sterne statt Herzen:', 'Gefällt dir ein Foto, gib ihm einen Stern. Alles, was ihr schon vergeben habt, zählt weiter.'],
-    ['Ruhigere Farben:', 'Serie und Abzeichen glänzen silberblau statt gelb, dazu ein neues App-Symbol.'],
+    ['Foto sichern:', 'Tipp auf dein Foto und speichere es in voller Größe.'],
+    ['Erinnern:', 'Hast du dein Foto schon, kannst du den anderen mit einem Tipp eine Erinnerung schicken. Du entscheidest, an wen.'],
+    ['Sicherer:', 'Abmelden fragt erst nach.'],
   ];
   const KEY = 'wochenbild.news';   // je App eigen: alle Apps teilen sich dieselbe Adresse
   try { if (localStorage.getItem(KEY) === NEWS_ID) return; } catch (e) { return; }
@@ -32,7 +30,7 @@
   });
   const ok = el('button', 'display:block;width:100%;padding:15px;border:0;border-radius:999px;font:700 17px var(--body);cursor:pointer;background:var(--fg,#f1f2f6);color:var(--bg,#0d0f14)', 'Verstanden');
   ok.type = 'button';
-  ok.addEventListener('click', () => { localStorage.setItem(KEY, NEWS_ID); back.remove(); });
+  ok.addEventListener('click', () => { try { localStorage.setItem(KEY, NEWS_ID); } catch (e) {} back.remove(); });
   card.append(el('h2', 'margin:0 0 14px;font-size:19px;text-align:center', TITLE), list, ok);
   back.append(card);
   back.addEventListener('click', (e) => e.stopPropagation());

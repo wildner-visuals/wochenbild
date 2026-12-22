@@ -1,9 +1,10 @@
 /* Neuigkeiten-Fenster nach einem Update. Bei jeder spürbaren Änderung NEWS_ID und NEWS ersetzen. */
 (() => {
   'use strict';
-  const NEWS_ID = '2026-12-22-sichern';
+  const NEWS_ID = '2026-12-22-hintergrund';
   const TITLE = 'Neu im Wochenbild';
   const NEWS = [
+    ['Lebendiger Hintergrund:', 'Im Hintergrund schweben Unschärfekreise wie bei offener Blende.'],
     ['Foto sichern:', 'Tipp auf dein Foto und speichere es in voller Größe.'],
     ['Erinnern:', 'Hast du dein Foto schon, kannst du den anderen mit einem Tipp eine Erinnerung schicken. Du entscheidest, an wen.'],
     ['Sicherer:', 'Abmelden fragt erst nach.'],

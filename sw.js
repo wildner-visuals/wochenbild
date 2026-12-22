@@ -1,6 +1,6 @@
 /* Netz zuerst, Cache nur als Rückfall – so kommt jedes Update sofort an. Fotos werden nicht gecacht (POST). */
-const CACHE = 'wochenbild-v53';
-const FILES = ['./', 'hilfe.js', 'ziehen.js', 'index.html', 'news.js', 'style.css', 'config.js', 'challenges.js', 'logic.js', 'app.js', 'collage.js', 'push.js', 'zoomsperre.js',
+const CACHE = 'wochenbild-v54';
+const FILES = ['szene.js', './', 'hilfe.js', 'ziehen.js', 'index.html', 'news.js', 'style.css', 'config.js', 'challenges.js', 'logic.js', 'app.js', 'collage.js', 'push.js', 'zoomsperre.js',
   'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

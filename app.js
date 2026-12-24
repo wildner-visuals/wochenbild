@@ -198,7 +198,7 @@
       const img = new Image();
       img.src = 'data:image/jpeg;base64,' + old;
       await img.decode();
-      const small = scaled(img, 900, 0.55);
+      const small = jpg(img, 900, 0.55, 'none');
       await rpc('wb_shrink', { p_token: token, p_id: id, p_image: small.length < old.length * 0.8 ? small : null });
     }
   }

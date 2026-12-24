@@ -453,7 +453,8 @@
         p_thumb: thumb, p_caption: d.caption });
       thumbs.set(r.id, thumb);
       dropDraft();
-      await load(true);
+      // Das Foto ist angekommen: Scheitert nur das Neuladen, ist das kein Fehler beim Hochladen
+      try { await load(true); } catch { if (!state) return; render(); }
       window.scrollTo({ top: 0, behavior: 'smooth' });
       celebrate();
       toast('Aufgabe gecheckt!');
@@ -900,8 +901,10 @@
     const steuert = navigator.serviceWorker.controller;
     const hadController = !!steuert && steuert.scriptURL === new URL('sw.js', document.baseURI).href;
     let reloaded = false;
+    // Nicht mitten in Kamera, Entwurf oder Eingabe, sonst ist das Foto weg
+    const neuLaden = () => { if (draft || cam || camStartet || typing() || document.querySelector('.viewer')) setTimeout(neuLaden, 1000); else location.reload(); };
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (hadController && !reloaded) { reloaded = true; location.reload(); }
+      if (hadController && !reloaded) { reloaded = true; neuLaden(); }
     });
     navigator.serviceWorker.register('sw.js').then((reg) => reg.update()).catch(() => {});
   }

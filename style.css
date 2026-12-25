@@ -360,3 +360,7 @@ button:active:not(:disabled) { scale: .97; }
 :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 @media (hover: hover) { button:hover:not(:disabled) { filter: brightness(1.07); } }
 @media (prefers-reduced-motion: reduce) { button { transition: none; } }
+
+/* Am Entwurf schaut der fünfte Filter an, damit man sieht: die Reihe geht seitlich weiter */
+.draft .foto-filter { flex-basis: 68px; }
+.draft .foto-filter img { width: 68px; height: 68px; }

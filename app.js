@@ -603,7 +603,7 @@
             e.currentTarget.disabled = true;
             try { await rpc('wb_idea_vote', { p_token: token, p_id: i.id }); } catch (err) { fail(err); }
             load(true).catch(fail);
-          } }, h('b', {}, String(i.votes)), i.voted ? 'Gewählt' : 'Stimme')))) : null,
+          } }, h('b', {}, String(i.votes)), i.voted ? 'Gewählt' : i.votes === 1 ? 'Stimme' : 'Stimmen')))) : null,
       h('button', { class: 'btn wide-btn', type: 'button', onclick: openIdea }, 'Aufgabe vorschlagen'));
   }
   async function dropIdea(i, button) {
